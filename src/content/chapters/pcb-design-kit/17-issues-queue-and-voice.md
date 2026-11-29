@@ -2,8 +2,8 @@
 project: pcb-design-kit
 title: "The work queue: issues, the phone and voice calls"
 order: 17
-date: 2026-11-13
-summary: "Kit issues, pull requests and board gates run as background Claude Code sessions in their own git worktrees. Work is assigned with a GitHub label or an @claude mention from the phone, questions and specs come back as issue comments, and on a voice call one marked comment runs one GitHub action, merges included."
+date: 2026-11-29
+summary: "Kit issues, pull requests and board gates run as background Claude Code sessions in their own git worktrees. Work is assigned with a GitHub label or an @claude mention from the phone, questions and specs come back as issue comments, sprints run as sub-issue trees with a question sweep, merges go through a rebasing queue, and on a voice call one marked comment runs one GitHub action."
 status: published
 ---
 
@@ -21,9 +21,20 @@ issue; and the answers can come from the phone, or from a voice call while drivi
 | A board gate (`<part>: GATE n`) | **Run**, or the label | A gate PR with the ERC/DRC results, renders and status handoff |
 | A parent issue with sub-issues | The label on the parent | Its children worked one at a time, bottom-up, then a final check |
 
-Two labels say whose turn it is: **claude** means Claude's, **waiting on Jeff** means Jeff's.
+Every open issue carries one turn label that says whose turn it is:
+
+| Label | Whose turn |
+|---|---|
+| `claude` | A session works on it |
+| `jeff` | Jeff's turn, answerable by voice from anywhere |
+| `jeff at desk` | Jeff's turn, but only at the PC; the issue says which step and why |
+| `relay` | Parked, to be brought up on a call; a reply starts nothing |
+| `chatgpt` | An independent review or design input from ChatGPT; a reply starts nothing, and ChatGPT hands it back to `claude` or `jeff` |
+
 The launcher's Issues and Pull requests tabs list every open item across the kit and the
-board and project repos, with an Owner column read from those labels.
+board and project repos, with an Owner column read from those labels. Each item also shows
+what it is waiting for, and platform alerts from a private overlay repo appear in the Work list
+and in "What's waiting on me?".
 
 ## How a session runs
 
@@ -37,7 +48,7 @@ An issue session works in a fixed order:
 
 1. **Questions first.** It reads the issue and the whole thread, then posts one comment with
    every open question that would change the design, as numbered options with its
-   recommendation first. It swaps the label to waiting on Jeff and stops, with no code yet.
+   recommendation first. It swaps the label to `jeff` and stops, with no code yet.
    If nothing is open it says what it's assuming and builds. "No questions, just build" skips
    the step.
 2. **Spec and plan, for big work.** Architectural or multi-file work goes through a written
@@ -46,8 +57,9 @@ An issue session works in a fixed order:
    can read comments but not files on GitHub.
 3. **Build and open a PR** that says `Closes #n` for the issue and any other issue it fully
    finishes. Small calls made mid-build go in a "Decisions I made" list in the PR.
-4. **Hand back.** The PR goes to waiting on Jeff, assigned to him. **Merging is the approval.**
-   Sessions never merge.
+4. **Hand back.** The queue waits for the PR's CI checks to go green, then hands it to Jeff, and a
+   session waiting on checks gives its slot back and resumes when they finish. **Merging is the
+   approval.** Sessions never merge.
 
 A reply on the issue resumes the same conversation on the same branch. A reply is never
 dropped: if the session is busy, at a permission prompt or out of slots, the reply is held
@@ -61,6 +73,28 @@ and starts it when a slot is free.
 **Sub-issue trees.** Label a parent and its children run one at a time, in GitHub's order;
 each merge starts the next. A stuck child pauses the tree with one comment saying why. When
 the last child closes, a fresh session checks what's left and closes the parent itself.
+
+**Sprints.** A sprint is a parent issue titled `Sprint N: <theme>` with its picks as children, and
+it gets a GitHub milestone of the same name, set on every child and removed from one that leaves.
+When the parent gets the `claude` label, a **question sweep** runs first: every open child posts its
+design questions at once and goes to `jeff`, and nothing builds until every child has asked. Answers
+start nothing; each child builds at its turn from current `main`. Something found while working goes to
+the backlog as a new issue that refers back to the item, for sprint review. Only a follow-up that truly
+blocks the sprint joins it as a child, which pauses the item it blocks until it closes.
+
+**Merging.** `merge #n <commit>` doesn't merge on the spot. It puts the PR in a merge queue, which takes
+one PR at a time, oldest first. The worker rebases the PR on its base in a temporary worktree and lets
+generated files regenerate instead of counting as conflicts. A real conflict aborts, pushes nothing and sends
+the issue back to `claude` with a comment listing the files. If the rebase changed the PR's own change, the
+worker pushes the new commit and asks for a fresh read-back of it. Otherwise it waits for every check on the new
+head (20 minutes by default) and merges at exactly that commit. The Pull requests tab has a **Merge**
+button that feeds the same queue.
+
+**ChatGPT.** Jeff can hand an issue to ChatGPT for an independent review. ChatGPT's comments show as
+Jeff's, so the queue tells writers apart by the GitHub app that wrote them and never counts a
+ChatGPT comment as Jeff's answer or approval. Its review runs on the desktop in a locked-down sandbox with
+no GitHub credentials and fetches only from an allowlist of hosts. The kit posts the cleaned result and
+hands the issue back to `claude` or `jeff`.
 
 ## From the phone
 
@@ -83,11 +117,14 @@ pinned **Voice inbox** issue: one comment with a marker on its first line runs o
 
 | Command | Does |
 |---|---|
-| `label add` / `label remove` | Adds or removes a label, which is how voice starts work |
+| `label add` / `label remove` | Adds or removes a label |
+| `turn <name> #n` (claude, jeff, desk, relay or chatgpt) | Moves an item to that turn; `turn claude` is how voice starts work |
 | `close`, `reopen`, `title`, `append`, `replace` | The usual issue edits |
 | `parent`, `order` | Builds a sub-issue tree and sets the order its children run in |
+| `refs`, `blocked-by` | Links issues |
 | `new`, `new claude` | Files an issue, optionally starting it |
-| `merge #n <commit>` | Merges a PR |
+| `merge #n <commit>` | Queues a PR to merge |
+| `site update` | Writes the build log for every day since the last one, as one pull request |
 
 Claude says each command aloud and posts it only after a yes. That spoken yes replaces the
 form, and it's the check against text Claude reads on the call tricking it into posting a
@@ -99,7 +136,9 @@ doesn't pick them up in that order.
 The rulebook gives the call a routine. "Work issue N" reads the issue, asks its open questions
 one or two at a time, reads the answers back and posts them. "What's waiting on me?" walks the
 waiting issues one question at a time, then each ready PR with one yes per merge. Sprint
-planning takes one yes for a whole ordered plan and posts it as a parent with sub-issues.
+planning takes one yes for a whole ordered plan and posts it as a parent with sub-issues. At sprint
+review the sprint's demo has been run fresh on a clean machine, and the call reads that evidence, not
+a summary.
 
 Voice can't read files on GitHub, so a scheduled task keeps a plain copy of every repo's
 `main` in Google Drive, with `.txt` added to code files so Drive opens them as text.
@@ -107,8 +146,9 @@ Voice can't read files on GitHub, so a scheduled task keeps a plain copy of ever
 ## Keeping it from eating the plan
 
 Unattended sessions could use up the plan and leave nothing for a call. So the queue starts
-nothing new once the 5-hour or the weekly usage reaches 90%. Running work finishes, held work
-starts by itself when usage clears, and the launcher's buttons still work as an override.
+nothing new once the 5-hour or the weekly usage reaches a threshold (90% by default, now a setting
+Jeff can change). Running work finishes, held work starts by itself when usage clears, a start refused at the
+session cap is held and starts by itself when a slot frees, and the launcher's buttons still work as an override.
 
 Finished sessions close themselves: once a session has ended its turn with its PR open and
 nothing unpushed, the watch stops it, removes the worktree and ends any leftover processes,

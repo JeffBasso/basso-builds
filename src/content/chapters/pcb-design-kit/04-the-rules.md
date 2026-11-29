@@ -63,13 +63,43 @@ stop and tell me."
 
 ## Parts
 
-Active lifecycle, in stock, orderable through PCBWay assembly, and one alternate part
-number. 0603 passives and packages you can inspect. No BGA and nothing below 0.5 mm
-pitch without asking. Footprints come from KiCad's official libraries and are checked
+Active lifecycle, in stock at an authorised distributor (DigiKey or Mouser, never a broker),
+orderable through PCBWay assembly, and one alternate part number. A script checks every
+chosen part and its alternate against both distributors' lifecycle, stock at the order
+quantity and price at Gate 2 and again at Gate 6, and a failed line is swapped before the gate
+can pass. 0603 passives and packages you can inspect. A BGA is fine on a board PCBWay assembles
+(Jeff doesn't hand-solder them), but it is stated at Gate 2 with its pitch and any extra fab or
+inspection cost; any other package below 0.5 mm pitch still needs asking. Footprints come from KiCad's official libraries and are checked
 against the package drawing of the exact part-number suffix. Test points, mounting
 holes, fiducials and logos are excluded from the BOM and position files on the
 schematic symbol, so every PCB update carries that through; a kit script checks it
 before the fab files are made.
+
+## Trace widths and clearances come from code
+
+Each power net's continuous current and each net's working voltage go in the board's
+`check-inputs.toml`, every value with its source. A script turns them into the board's
+netclasses and its whole design-rules file. Width follows the IPC-2221 curve fit at a 10 C rise,
+with a 0.25 mm minimum for power and 0.2 mm for signals, and inner layers get a wider minimum.
+Clearance follows IPC-2221 Table 6-1, never below 0.15 mm, and covers tracks, vias and zones.
+Local exceptions are entries in the same file, each with a reason and a source. The generated
+rules are never edited by hand: change the inputs and run it again. The DRC at Gate 5 runs with
+those rules loaded, and a second mode reports any difference between the inputs and the board.
+
+## Every board is code-first
+
+A new board is captured in Python (SKiDL) before it is drawn: its parts and nets are written
+in `src/`, then drawn in KiCad from that netlist. The launcher's New board writes the choice
+into the board's rules file, and a drawn-only board needs Jeff's say-so. Gates 3, 4, 5 and 6
+each need a fresh parity run quoted in the PR with no new differences, and each known one is
+marked in the Python with its open issue. Gate 6 needs zero.
+
+## Principles
+
+A short principles file sets out the platform's layers and what is allowed to jump the queue,
+and sessions and reviews are held to it. The short version for a sprint is that follow-ups found
+while working go to the backlog for sprint review. Only three things skip that: an exposure or
+a leaked credential, a follow-up that truly blocks what is shipping, and a broken main.
 
 ## Gates are pull requests
 
@@ -113,7 +143,9 @@ Two newer sections cover work away from the keyboard. On a voice call in the cla
 Project, Claude can't submit GitHub's forms, so it posts one marked command per comment
 on a pinned inbox issue, and only after you say yes aloud; a merge always gets a
 read-back of what it changes and its check status first. A "sprint" routine plans and
-reviews batches of issues the same way. That workflow has its own chapter. Separately,
+reviews batches of issues the same way: one yes covers a whole ordered plan, every sprint gets a
+milestone, and the questions for every issue in it are asked up front. That workflow has its own
+chapter. Separately,
 when one Claude Code window finds something another open window needs, it may send that
 window a short note, but **a note is never approval**: every gate, order, upload, push
 or merge still needs a yes in the window doing it.

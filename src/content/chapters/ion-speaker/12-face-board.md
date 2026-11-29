@@ -2,8 +2,9 @@
 project: ion-speaker
 title: "The sensors board: voice, radar and room air"
 order: 12
-summary: "A small board at the top of the grille, with a four-mic far-field array, a radar that wakes the amps before you notice, a measurement mic for auto-tune, and now particulate and air-quality sensors. Its Gate 1 requirements were drafted on Nov 2."
-status: draft
+date: 2026-11-15
+summary: "A small board at the top of the grille, with a four-mic far-field array, a radar that wakes the amps before you notice, a measurement mic for auto-tune, and now particulate and air-quality sensors. Its Gate 1 requirements were approved on Nov 15."
+status: published
 ---
 
 The sensors don't go on the amp board. They go on a small 2-layer board behind the
@@ -112,11 +113,30 @@ board makes its own rails. Raised with the amp, not changed silently.
 
 ### What's next
 
-Gate 1 waits for Jeff's approval of the written requirements. Gate 2 picks the mic
+Gate 1 was approved on Nov 15 (see the update below). Gate 2 picks the mic
 parts (the ICS-43434 and ICS-43432 are end of life), sizes the XVF3800's rails
 against the 1.0 A limit, works out the I2C address map and bus capacitance with
 450-600 mm of cable, and confirms that Bosch's binary libraries (BSEC and the BMV080
 SDK) build for the S31 before any part is ordered.
+
+## Update, Nov 15: Gate 1 passed
+
+Gate 1 for the sensors board passed on **November 15, 2026**, when its pull request was merged.
+The requirements were rechecked against the design spec, the project's interface table and the
+enclosure's proposal for where the board sits. Nothing in them changed value:
+
+- **One Qwiic port is enough.** Add-ons daisy-chain on the one port, on the shared I2C bus.
+- **Rev A stays at 5 fabricated, 2 assembled.**
+- **The enclosure's proposal fits.** It puts the tweeter at 58 in and this board at 62 to 66 in, on the
+  baffle beside the chamber top. That is inside the radar's 1.5 to 2 m mounting range. It is a proposal
+  until the enclosure's own Gate 2 is approved.
+- **Both amp-side conflicts from the Nov 2 draft are closed.** The amp's requirements now say it sends no
+  3.3 V to this board, and carry its 5 V load as this board's limit of 1.0 A total.
+- **The board is code-first from the start.** Its parts and nets will be written in Python before
+  they are drawn in KiCad, and Gate 3 needs the parity check at zero.
+
+The BMV080 and BME690 issue stays open until both sensors are in the Gate 3 schematic. The XVF3800
+rails, the mic parts and the I2C address map are still the Gate 2 questions listed above.
 
 ### Files
 
