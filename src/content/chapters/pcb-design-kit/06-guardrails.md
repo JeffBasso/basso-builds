@@ -3,7 +3,7 @@ project: pcb-design-kit
 title: "Guardrails: what's enforced and what's a rule"
 order: 6
 date: 2026-11-13
-summary: "A guard hook opens PCBWay, Quilter and claude.ai Projects freely, lets about 45 manufacturer sites be read, asks before any other site, only lets board files be uploaded, and blocks edits to the kit and the books. A shell hook denies commands that Windows would silently mangle. Permission rules make every upload ask and deny streaming outright."
+summary: "A guard hook opens PCBWay, Quilter and claude.ai Projects freely, lets any other site be read and downloaded from but never signed in to, filled in or checked out, only lets board files be uploaded, and blocks edits to the kit and the books. A shell hook denies commands that Windows would silently mangle. Permission rules make every upload ask and deny streaming outright."
 status: published
 ---
 
@@ -19,15 +19,13 @@ rules act only inside the PCB workspace; its edit rules apply to every session.
 | Kind of site | What the guard does |
 |---|---|
 | **pcbway.com, quilter.ai, claude.ai Project pages** | Open with full access. Other claude.ai pages are never opened. |
-| **About 45 manufacturer datasheet sites** (TI, ADI, onsemi, ST, NXP, Microchip, Murata, TDK, Molex, JST, Phoenix and so on) | Open without asking, read and download only. |
-| **Distributors** (Digi-Key, Mouser, LCSC, Octopart and others) | Always ask, because a signed-in account there may have saved payment details. |
-| **Any other site** | Asks first, with a one-click prompt naming the page. Approving opens that one page and adds nothing to a list. Read and download only. |
+| **Any other site**, manufacturers and distributors included | Read and download only, with no prompt. Sign-in, cart, checkout and payment pages are denied with the reason. |
 | **Look-alikes and non-web URLs** (`pcbway.com.evil.io`, `javascript:`, `data:`, `file:`) | Never opened. |
 
-On a read-only tab, uploads, form filling and page scripts are blocked, while clicking a
+The guard never asks: a step is allowed or refused with the reason, so an unattended run behaves
+the same as one at the desk. On a read-only tab, uploads, form filling and page scripts are blocked, while clicking a
 download link and typing in a site's search box still work; the hook remembers each tab's
-last site to know which rules apply. Unattended runs can't answer a prompt, so unlisted
-sites stay blocked there.
+last site to know which rules apply.
 
 - **Batches:** it walks the whole request, so a navigation hidden in a batch of browser
   actions is caught too. Playwright is covered as well, with its page scripts turned off

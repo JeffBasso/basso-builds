@@ -41,12 +41,12 @@ and GATE 5 it is checked against every interface row it uses.
 | Gate | What it produces |
 |---|---|
 | **G1 Requirements** | Function, I/O, connectors, power source and a per-rail budget with margin, environment, size, mounting, quantity and cost. If a spec exists, Claude drafts from it and only asks about the gaps. |
-| **G2 Architecture and parts** | Block diagram, power tree with current per rail, parts with reasons and alternates, a saved datasheet and reference design for every IC, and a **datasheet card** for every part. A real part count picks the layout path: **101-999 parts goes to Quilter,** anything else to KiCad and Freerouting. A rough **board-size estimate** from the BOM, at every layer count still open, sets the provisional outline. |
-| **G3 Schematic** | Built from the reference designs. ERC at zero with `kicad-cli` (the ERC of record). Missing junctions repaired after any edit through the KiCad MCP server. A readability pass and the schematic review checklist, with each part checked against its datasheet card. On a code-first board, the SKiDL netlist parity check must report 0 differences. |
-| **G4 Placement** | The schematic brought onto the board headless, with schematic parity at 0. An exact size estimate in X, Y and Z from the placed parts, and the candidate outlines. The largest candidate is drawn with holes and connectors, then the position-critical parts are placed. Renders and a schematic PDF go to the board's `current` folder, and only count once every footprint has a 3D model. |
+| **G2 Architecture and parts** | Block diagram, power tree with current per rail, parts with reasons and alternates, a saved datasheet and reference design for every IC, and a **datasheet card** for every part. A real part count picks the layout path: **101-999 parts goes to Quilter,** anything else to KiCad and Freerouting. A rough **board-size estimate** from the BOM, at every layer count still open, sets the provisional outline. Each rail's current and working voltage go into the board's check inputs, and a **parts check** runs every chosen part and its alternate against DigiKey and Mouser for lifecycle, stock at the build quantity and price. A failed line is swapped before the gate. |
+| **G3 Schematic** | Built from the reference designs. ERC at zero with `kicad-cli` (the ERC of record). Missing junctions repaired after any edit through the KiCad MCP server. A readability pass and the schematic review checklist, with each part checked against its datasheet card. Every board is code-first, and the SKiDL netlist parity check is quoted in the PR with no new differences. |
+| **G4 Placement** | The schematic brought onto the board headless, with schematic parity at 0, and the trace rules written from the check inputs before anything is routed. An exact size estimate in X, Y and Z from the placed parts, and the candidate outlines. The largest candidate is drawn with holes and connectors, then the position-critical parts are placed. Renders and a schematic PDF go to the board's `current` folder, and only count once every footprint has a 3D model. |
 | **G4Q Quilter** | Quilter path only. Jeff picks among Quilter's candidates, using Claude's written comparison. |
-| **G5 Verification** | After the size trials and routing: DRC at zero, the readability pass re-run, the layout checklist, calculations logged, SKiDL parity again on code-first boards, and the size pick - the smallest outline that passes X, Y and Z at each layer count, with the layer count chosen. |
-| **G6 Fab outputs** | The full fab package for the revision, with test points, holes and fiducials kept out of the BOM and pick-and-place. |
+| **G5 Verification** | After the size trials and routing: DRC at zero with the generated trace rules loaded (and the rules check reporting no differences), the readability pass re-run, the layout checklist, calculations logged, SKiDL parity again, and the size pick - the smallest outline that passes X, Y and Z at each layer count, with the layer count chosen. |
+| **G6 Fab outputs** | The full fab package for the revision, with test points, holes and fiducials kept out of the BOM and pick-and-place. SKiDL parity must be exactly 0, known differences included, and the parts check runs again at the real order quantity with PCBWay's turnkey prices. The gate isn't offered while a line fails, unless Jeff waives it in the design notes. |
 | **G7 PCBWay order** | Filled in through Chrome, stopping at checkout with price and lead time. "I pay." |
 | **G8 Bring-up** | The bench report. Its issue is opened when GATE 7 passes, but not started until the boards arrive. |
 
@@ -60,10 +60,16 @@ Most of these came straight out of problems on the first real board.
 - **Junction repair (G3).** The KiCad MCP server's schematic tools drop junction dots on
   every write, and a wire that ends in the middle of another wire then stops connecting. A
   script puts them back and runs the ERC after any such edit.
-- **Code-first capture (G3, G5).** A board marked `Capture: skidl` has its parts and nets
-  written in Python first, then drawn in KiCad; a parity check compares the two netlists and
-  the gate doesn't pass unless it reports 0. Reusable blocks from the public library plug
-  into this path; they get a chapter of their own.
+- **Code-first capture (G3 to G6).** Every board has its parts and nets written in Python
+  first, then drawn in KiCad; a parity check compares the two netlists at Gates 3, 4, 5 and
+  6. New differences stop the gate, a known one is marked in the Python with its open issue, and
+  Gate 6 allows none. Reusable blocks from the public library plug into this path; they get
+  a chapter of their own.
+- **Trace rules from code (G2, G4, G5).** Currents and working voltages are inputs, and a
+  script writes the netclasses and the design-rules file from IPC-2221 numbers. The DRC at G5
+  runs against them.
+- **Parts check (G2, G6).** Lifecycle, stock and price at DigiKey and Mouser for every part
+  and alternate, at the build quantity and again at the real order quantity.
 - **Headless Update PCB (G4).** A script does what KiCad's Update PCB from Schematic does,
   then checks schematic parity. The MCP server's own sync stacked new parts at the origin and
   missed nets, so it is no longer used.
