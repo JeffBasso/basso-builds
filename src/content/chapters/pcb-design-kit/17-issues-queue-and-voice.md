@@ -2,8 +2,8 @@
 project: pcb-design-kit
 title: "The work queue: issues, the phone and voice calls"
 order: 17
-date: 2026-11-29
-summary: "Kit issues, pull requests and board gates run as background Claude Code sessions in their own git worktrees. Work is assigned with a GitHub label or an @claude mention from the phone, questions and specs come back as issue comments, sprints run as sub-issue trees with a question sweep, merges go through a rebasing queue, and on a voice call one marked comment runs one GitHub action."
+date: 2026-12-02
+summary: "Kit issues, pull requests and board gates run as background Claude Code sessions in their own git worktrees. Every open issue says whose turn it is, ChatGPT takes the first pass at Claude's questions, sprints run in parallel tracks on a two-day clock, merges go through a rebasing queue, and on a voice call one marked comment runs a batch of GitHub actions."
 status: published
 ---
 
@@ -21,26 +21,35 @@ issue; and the answers can come from the phone, or from a voice call while drivi
 | A board gate (`<part>: GATE n`) | **Run**, or the label | A gate PR with the ERC/DRC results, renders and status handoff |
 | A parent issue with sub-issues | The label on the parent | Its children worked one at a time, bottom-up, then a final check |
 
-Every open issue carries one turn label that says whose turn it is:
+Every open item that's in play carries one turn label, and every turn is a role:
 
-| Label | Whose turn |
-|---|---|
-| `claude` | A session works on it |
-| `jeff` | Jeff's turn, answerable by voice from anywhere |
-| `jeff at desk` | Jeff's turn, but only at the PC; the issue says which step and why |
-| `relay` | Parked, to be brought up on a call; a reply starts nothing |
-| `chatgpt` | An independent review or design input from ChatGPT; a reply starts nothing, and ChatGPT hands it back to `claude` or `jeff` |
+| Label | Role | Whose turn |
+|---|---|---|
+| `claude` | Developer | A session builds, tests and opens the PR |
+| `jeff` | Product Owner | Mine: answers, priorities, approvals and merges, by voice from anywhere |
+| `jeff at desk` | Human executor | Mine, but only at the PC; the issue says which step and why |
+| `scrum master` | Scrum Master | Claude on a call: the agenda of things that need a conversation |
+| `chatgpt` | Architect | First answer to a session's questions, design input and independent reviews |
+| `CI` | Automated tests | Nobody's turn; the queue resumes the session when the checks finish |
+| `waiting` | | Nobody's turn; it waits on another item to merge and wakes by itself |
+
+The `waiting` turn exists because some work can't go on until another PR lands, and parking it
+on me was a lie: there was nothing for me to do. The session names what it waits on in a
+hidden line, a five-minute watch checks, and a merge wakes it with a note. If the thing it
+waited on is closed without merging, then it really is my call, and it comes to me.
 
 The launcher's Issues and Pull requests tabs list every open item across the kit and the
 board and project repos, with an Owner column read from those labels. Each item also shows
 what it is waiting for, and platform alerts from a private overlay repo appear in the Work list
-and in "What's waiting on me?".
+and in "What's waiting on me?". A GitHub project board shows the same thing as a Kanban of
+moving work, from Queued to Done, with a swimlane per track. Dragging a card is a real move:
+the next watch pass changes the labels, parent or milestone to match.
 
 ## How a session runs
 
 Each item gets its own **git worktree** (a second checkout of the repo on its own branch)
 and a background `claude --bg` session with a prompt naming the item. One session per item;
-at most seven run at once. Every session on the PC, background or interactive, gets a tab
+how many run at once is a setting (10 on a new install). Every session on the PC, background or interactive, gets a tab
 in the launcher with one status word: working, waiting on you, done, idle, failed or stopped.
 **Open** attaches a window to a background session, which is also how a session gets filmed.
 
@@ -48,9 +57,10 @@ An issue session works in a fixed order:
 
 1. **Questions first.** It reads the issue and the whole thread, then posts one comment with
    every open question that would change the design, as numbered options with its
-   recommendation first. It swaps the label to `jeff` and stops, with no code yet.
-   If nothing is open it says what it's assuming and builds. "No questions, just build" skips
-   the step.
+   recommendation first. It swaps the label to `chatgpt` and stops, with no code yet.
+   It only asks real tradeoffs: cost, risk, scope, anything hard to undo, or my taste. The
+   rest it decides and lists. If nothing is open it says what it's assuming and builds.
+   "No questions, just build" skips the step.
 2. **Spec and plan, for big work.** Architectural or multi-file work goes through a written
    spec and a plan. Each is posted in full as a comment, headed "Spec for review" or "Plan for
    review", and the session stops again. Comments, not files, because Claude on a voice call
@@ -74,27 +84,55 @@ and starts it when a slot is free.
 each merge starts the next. A stuck child pauses the tree with one comment saying why. When
 the last child closes, a fresh session checks what's left and closes the parent itself.
 
-**Sprints.** A sprint is a parent issue titled `Sprint N: <theme>` with its picks as children, and
-it gets a GitHub milestone of the same name, set on every child and removed from one that leaves.
-When the parent gets the `claude` label, a **question sweep** runs first: every open child posts its
-design questions at once and goes to `jeff`, and nothing builds until every child has asked. Answers
-start nothing; each child builds at its turn from current `main`. Something found while working goes to
-the backlog as a new issue that refers back to the item, for sprint review. Only a follow-up that truly
-blocks the sprint joins it as a child, which pauses the item it blocks until it closes.
+## Sprints, tracks and a clock
 
-**Merging.** `merge #n <commit>` doesn't merge on the spot. It puts the PR in a merge queue, which takes
-one PR at a time, oldest first. The worker rebases the PR on its base in a temporary worktree and lets
-generated files regenerate instead of counting as conflicts. A real conflict aborts, pushes nothing and sends
-the issue back to `claude` with a comment listing the files. If the rebase changed the PR's own change, the
-worker pushes the new commit and asks for a fresh read-back of it. Otherwise it waits for every check on the new
-head (20 minutes by default) and merges at exactly that commit. The Pull requests tab has a **Merge**
+A sprint is a parent issue titled `Sprint N: <theme>` with its picks as children, and it gets a
+GitHub milestone of the same name. Each sprint belongs to a **track**, a line of work such as
+the queue itself, the books or one board project. A track builds one sprint at a time, and up
+to three tracks build side by side by default.
+
+When the parent gets the `claude` label, a **question sweep** runs first: every open child posts
+its questions at once, and nothing builds until every child has asked. A second sprint in a busy
+track only asks. Answers start nothing; each child builds at its turn from current `main`.
+
+A sprint then builds for **two days**, or until every pick closes. At the end a pick has shipped,
+is waiting for my merge, or leaves for the backlog. The summary lands on a Review issue, and the
+track's next sprint starts without waiting for me to read it.
+
+**The queue only starts sprint work.** A `claude` label on something outside the running sprints
+is swapped for `backlog` with a note saying why. The exceptions are work already started, board
+gates, a broken `main` and an exposure or leaked credential. Something found while working goes
+to the backlog for sprint review. Only a follow-up that truly blocks what's shipping joins the
+sprint.
+
+## Merging
+
+`merge #n <commit>` doesn't merge on the spot. It puts the PR in a merge queue, which takes one PR at a time, oldest first. The worker rebases
+the PR on its base in a temporary worktree and lets generated files regenerate instead of
+counting as conflicts. A real conflict pushes nothing and sends the issue back to `claude` with
+the list of files. My yes is for the change I heard read back, not for one commit hash, so it
+stands through a clean rebase. If the rebase changed the PR's own change, the worker asks for a
+fresh read-back. A red check goes to Claude first, and a fix that touches only tests or CI can
+merge under the same yes. Anything else comes back to me. The Pull requests tab has a **Merge**
 button that feeds the same queue.
 
-**ChatGPT.** Jeff can hand an issue to ChatGPT for an independent review. ChatGPT's comments show as
-Jeff's, so the queue tells writers apart by the GitHub app that wrote them and never counts a
-ChatGPT comment as Jeff's answer or approval. Its review runs on the desktop in a locked-down sandbox with
-no GitHub credentials and fetches only from an allowlist of hosts. The kit posts the cleaned result and
-hands the issue back to `claude` or `jeff`.
+## ChatGPT gets the questions first
+
+Sessions send their questions, specs and plans to ChatGPT before they reach me. It answers what
+it can with a source and leaves the rest to me with a recommendation. A switch decides whether
+its answers count as mine; with it off, they're only advice. Some things never go to it: merges,
+spending money, board gate approvals, the wording of the rulebook and overturning something I
+already decided. A daily budget (40 runs by default) caps it, and over budget the questions come
+straight to me.
+
+The strongest case against this is simple: they're my boards, so every question should be mine.
+It lost because most of those questions had one sensible answer, and each was holding a session
+until I got to it. What keeps it honest is the check-in. At the start of "What's waiting on me?",
+the call reads each decision ChatGPT made for me, one line apiece, and I can override any of them.
+
+ChatGPT's comments show as mine on GitHub, so the queue tells writers apart by the app that wrote
+them. Its run happens on the desktop in a locked-down sandbox with no GitHub credentials and an
+allowlist of hosts it may fetch from.
 
 ## From the phone
 
@@ -113,12 +151,16 @@ the desktop; the issue gets a comment saying so.
 
 On a voice call in the claude.ai Project, Claude can read issues and post comments, but GitHub
 writes that change an issue bring up a form you can't submit while talking. So there's a
-pinned **Voice inbox** issue: one comment with a marker on its first line runs one action.
+pinned **Voice inbox** issue: one comment with a marker on its first line runs up to 20
+commands in order, and stops at the first one that fails. Batching matters because every comment
+that runs costs at least a minute of GitHub-hosted time.
 
 | Command | Does |
 |---|---|
 | `label add` / `label remove` | Adds or removes a label |
-| `turn <name> #n` (claude, jeff, desk, relay or chatgpt) | Moves an item to that turn; `turn claude` is how voice starts work |
+| `turn <name> #n` (claude, jeff, desk, sm or chatgpt) | Moves an item to that turn; `turn claude` is how voice starts work |
+| `checked in` | Marks ChatGPT's decisions as heard |
+| `chatgpt answers on` / `off` | Flips whether ChatGPT's answers count as mine |
 | `close`, `reopen`, `title`, `append`, `replace` | The usual issue edits |
 | `parent`, `order` | Builds a sub-issue tree and sets the order its children run in |
 | `refs`, `blocked-by` | Links issues |
@@ -134,11 +176,16 @@ need an explicit "anyway". Commands run in the order they were posted, even thou
 doesn't pick them up in that order.
 
 The rulebook gives the call a routine. "Work issue N" reads the issue, asks its open questions
-one or two at a time, reads the answers back and posts them. "What's waiting on me?" walks the
-waiting issues one question at a time, then each ready PR with one yes per merge. Sprint
-planning takes one yes for a whole ordered plan and posts it as a parent with sub-issues. At sprint
-review the sprint's demo has been run fresh on a clean machine, and the call reads that evidence, not
-a summary.
+one or two at a time, reads the answers back and posts them. "What's waiting on me?" reads
+ChatGPT's decisions and any alerts, walks the waiting issues one question at a time, then each
+ready PR with one yes per merge. "What do you have for me?" empties the Scrum Master's agenda.
+Sprint planning takes one yes for a whole ordered plan and posts it as a parent with sub-issues.
+The sprint review rule is that the demo is run fresh on a clean machine, and the call reads that
+evidence, not a summary.
+
+The desktop also writes a short status page every watch pass: what's running, what's held and
+why, what's on my turn and how many session slots are used. The call reads it first. It carries
+its own expiry time, so a PC that's switched off can't pass old news off as current.
 
 Voice can't read files on GitHub, so a scheduled task keeps a plain copy of every repo's
 `main` in Google Drive, with `.txt` added to code files so Drive opens them as text.
@@ -167,9 +214,14 @@ question gets a comment after 30 minutes and goes to waiting on Jeff.
   that's waiting on Jeff, and the watch closing finished ones, freed them.
 - **A merged PR that said "Refs" instead of "Closes"** left its issue open and stalled a tree.
   PRs now close every issue they finish, and the tree closes a child itself in that case.
+- **The installer forgot a file.** Sprint end shipped, the installer didn't copy its script, and
+  the queue watch couldn't start without it. A one-line kind of mistake that stops everything.
 
 ## What's next
 
-The queue is about ten days old, and most of its rules came from things it got wrong in that
-time. It runs on the same rule as everything else in the kit: when it gets something wrong,
-the fix is an issue, and the issue goes through the queue.
+Most of the queue's rules came from things it got wrong. It runs on the same rule as everything
+else in the kit: when it gets something wrong, the fix is an issue, and the issue goes through
+the queue.
+
+I set out to get out of the way of the work, and it turns out that takes a surprising number of
+rules about whose turn it is.
