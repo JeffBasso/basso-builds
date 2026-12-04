@@ -2,8 +2,8 @@
 project: pcb-design-kit
 title: "The work queue: issues, the phone and voice calls"
 order: 17
-date: 2026-12-02
-summary: "Kit issues, pull requests and board gates run as background Claude Code sessions in their own git worktrees. Every open issue says whose turn it is, ChatGPT takes the first pass at Claude's questions, sprints run in parallel tracks on a two-day clock, merges go through a rebasing queue, and on a voice call one marked comment runs a batch of GitHub actions."
+date: 2026-12-03
+summary: "Kit issues, pull requests and board gates run as background Claude Code sessions in their own git worktrees. Every open issue says whose turn it is, sprints get their questions and specs settled before a two-day build clock starts, a named fix-it jumps the line, merges go through a rebasing queue, and on a voice call one marked comment runs a batch of GitHub actions."
 status: published
 ---
 
@@ -71,6 +71,11 @@ An issue session works in a fixed order:
    session waiting on checks gives its slot back and resumes when they finish. **Merging is the
    approval.** Sessions never merge.
 
+A pick in a sprint splits that order in two. It writes its spec in a session of its own, before
+the sprint builds, and that session never builds. When its turn comes, a fresh session rebases on
+`main`, checks the spec against what has merged since I approved it, posts its plan for the record
+and builds without stopping.
+
 A reply on the issue resumes the same conversation on the same branch. A reply is never
 dropped: if the session is busy, at a permission prompt or out of slots, the reply is held
 and a five-minute watch passes it on. A session started after the latest update reads a
@@ -91,19 +96,45 @@ GitHub milestone of the same name. Each sprint belongs to a **track**, a line of
 the queue itself, the books or one board project. A track builds one sprint at a time, and up
 to three tracks build side by side by default.
 
-When the parent gets the `claude` label, a **question sweep** runs first: every open child posts
-its questions at once, and nothing builds until every child has asked. A second sprint in a busy
-track only asks. Answers start nothing; each child builds at its turn from current `main`.
+### All the thinking, then the building
+
+A sprint does its thinking before it builds, and the next sprint in a track does it while the
+current one is still building. When the parent gets the `claude` label, a **question sweep** runs
+first: every open pick posts its questions at once. As soon as a pick's questions are answered, it
+writes its spec and posts it on its issue. Those specs come straight to me, so I can approve a
+sprint's worth in one sitting. A fix-it or a small fix with nothing to design says why and skips
+the spec.
+
+The sprint **settles** when every pick has an approved spec. Only then does it take its track and
+start the clock. A pick added before that joins the planning. One added after goes to the track's
+next sprint, or to the backlog if there isn't one. A pick that won't settle can be bumped to the
+backlog so the rest can start.
+
+Each spec ends with **story points** (1, 2, 3, 5, 8 or 13, and a spec with none counts as 13). At
+settling, the queue compares the total with the track's velocity, the average points shipped over
+its last three sprints (20 until there are three). If the sprint doesn't fit, it offers to move
+the last picks to the next one. It also says what share of the weekly plan the specs will use.
+
+Wait, why make a one-person project do story points? Because the clock is fixed, and without a
+number a sprint is just a wish list. The review shows points planned against points shipped.
 
 A sprint then builds for **two days**, or until every pick closes. At the end a pick has shipped,
 is waiting for my merge, or leaves for the backlog. The summary lands on a Review issue, and the
-track's next sprint starts without waiting for me to read it.
+track's next sprint starts without waiting for me to read it, as long as it has settled.
+
+### Fix-its
+
+**"Fix-it: what's broken"**, said on a call or in any session, files an issue that goes first in
+its track's building sprint and starts at once, alongside the pick that's building. The sprint's
+end doesn't move. A sprint takes three; past that the next one goes to the backlog. With nothing
+building in the track, it starts anyway. A fix-it still open at the end goes first into the next
+sprint, or carries on by itself if there isn't one. Only I name them: something a session finds is a follow-up, not a fix-it.
 
 **The queue only starts sprint work.** A `claude` label on something outside the running sprints
 is swapped for `backlog` with a note saying why. The exceptions are work already started, board
 gates, a broken `main` and an exposure or leaked credential. Something found while working goes
-to the backlog for sprint review. Only a follow-up that truly blocks what's shipping joins the
-sprint.
+to the backlog for sprint review. Only a follow-up that truly blocks what's shipping, or a fix-it
+I named, joins a sprint that's building.
 
 ## Merging
 
@@ -121,8 +152,8 @@ button that feeds the same queue.
 Sessions send their questions, specs and plans to ChatGPT before they reach me. It answers what
 it can with a source and leaves the rest to me with a recommendation. A switch decides whether
 its answers count as mine; with it off, they're only advice. Some things never go to it: merges,
-spending money, board gate approvals, the wording of the rulebook and overturning something I
-already decided. A daily budget (40 runs by default) caps it, and over budget the questions come
+spending money, board gate approvals, sprint pick spec approvals, the wording of the rulebook and
+overturning something I already decided. A daily budget (40 runs by default) caps it, and over budget the questions come
 straight to me.
 
 The strongest case against this is simple: they're my boards, so every question should be mine.
@@ -165,6 +196,7 @@ that runs costs at least a minute of GitHub-hosted time.
 | `parent`, `order` | Builds a sub-issue tree and sets the order its children run in |
 | `refs`, `blocked-by` | Links issues |
 | `new`, `new claude` | Files an issue, optionally starting it |
+| `fix-it:` | Files a fix-it first in its track's building sprint and starts it |
 | `merge #n <commit>` | Queues a PR to merge |
 | `site update` | Writes the build log for every day since the last one, as one pull request |
 
@@ -196,6 +228,9 @@ Unattended sessions could use up the plan and leave nothing for a call. So the q
 nothing new once the 5-hour or the weekly usage reaches a threshold (90% by default, now a setting
 Jeff can change). Running work finishes, held work starts by itself when usage clears, a start refused at the
 session cap is held and starts by itself when a slot frees, and the launcher's buttons still work as an override.
+The held line has first claim on a freed slot: a new label or reply waits behind it. A parked
+session coming back waits only for other returning sessions and anything urgent enough to stop
+the line, and stop-the-line work goes at once.
 
 Finished sessions close themselves: once a session has ended its turn with its PR open and
 nothing unpushed, the watch stops it, removes the worktree and ends any leftover processes,
@@ -210,6 +245,9 @@ question gets a comment after 30 minutes and goes to waiting on Jeff.
   Jeff changed five of them in review and the work was redone. Questions-first came out of
   that.
 - **Specs on a branch were invisible on a call.** That's why they're posted as comments.
+- **A freed slot went to whoever got there first.** Two items were held at the cap, and a
+  newer one started ahead of both. One of my replies sat for 53 minutes, part of that behind a
+  kit update. Nothing was lost; it was just rude. The held line now goes first.
 - **Parked sessions filled the seven slots,** and finished ones lingered. Parking a session
   that's waiting on Jeff, and the watch closing finished ones, freed them.
 - **A merged PR that said "Refs" instead of "Closes"** left its issue open and stalled a tree.

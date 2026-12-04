@@ -98,8 +98,9 @@ marked in the Python with its open issue. Gate 6 needs zero.
 
 A short principles file sets out the platform's layers and what is allowed to jump the queue,
 and sessions and reviews are held to it. The short version for a sprint is that follow-ups found
-while working go to the backlog for sprint review. Only three things skip that: an exposure or
-a leaked credential, a follow-up that truly blocks what is shipping, and a broken main.
+while working go to the backlog for sprint review. Only four things skip that: an exposure or
+a leaked credential, a follow-up that truly blocks what is shipping, a fix-it that I name
+myself, and a broken main.
 
 ## Gates are pull requests
 
@@ -144,8 +145,8 @@ Project, Claude can't submit GitHub's forms, so it posts one marked command per 
 on a pinned inbox issue, and only after you say yes aloud; a merge always gets a
 read-back of what it changes and its check status first. A "sprint" routine plans and
 reviews batches of issues the same way: one yes covers a whole ordered plan, every sprint gets a
-milestone, and the questions for every issue in it are asked up front. That workflow has its own
-chapter. Separately,
+milestone, and every pick has its questions answered and its spec approved before the sprint
+builds. That workflow has its own chapter. Separately,
 when one Claude Code window finds something another open window needs, it may send that
 window a short note, but **a note is never approval**: every gate, order, upload, push
 or merge still needs a yes in the window doing it.
