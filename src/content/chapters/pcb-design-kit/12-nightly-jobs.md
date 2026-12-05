@@ -58,6 +58,11 @@ Unattended runs can't write to Google Drive or to the phone dashboard. So the sc
 the Drive snapshots itself once Claude is done, and puts the dashboard update in a Drive file
 the page reads (the dashboard chapter).
 
+The nightly also looks after the runner pools on the lab's Proxmox host (the testing chapter). It
+checks that runners still can't reach anything at home, repairs a VM whose address moved, puts in
+what a kit update changed, rebuilds an image when one is due, and files an issue on my turn when a
+check or a rebuild fails or an access token is close to expiring.
+
 ## Missed days and Wrap up everything
 
 If every try was skipped because a window stayed open, the launcher shows a yellow strip:

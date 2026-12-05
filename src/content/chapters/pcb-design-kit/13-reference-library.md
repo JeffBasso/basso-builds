@@ -2,8 +2,8 @@
 project: pcb-design-kit
 title: "The reference library: books into checklists"
 order: 13
-date: 2026-11-13
-summary: "Free vendor PDFs come with the install. Your own books go into a queue, and one Start run carries each through OCR, figures, indexing and notes on the Claude API. Every part also gets a page-cited datasheet card. Gates 3 and 5 check the design against all of it."
+date: 2026-12-02
+summary: "Free vendor PDFs come with the install. Your own books go into a queue, and one Start run carries each through OCR, figures, indexing, notes and a cross-check against free public sources. Every part also gets a page-cited datasheet card. Gates 3 and 5 check the design against all of it."
 status: published
 ---
 
@@ -57,10 +57,11 @@ by side:
 
 | Step | What it does | Where |
 |---|---|---|
-| OCR | Transcribes image-only pages. A book with text on 95% of its pages skips it | API |
+| OCR | Transcribes image-only pages, including pages whose text layer is unreadable glyphs. A book with text on 95% of its pages skips it | API |
 | Figures | Describes figures and tables. Two-page spreads go as one request | API |
 | Index | Sends each chunk of the book, with its figure text folded in, and gets back rules with page citations | API |
 | Notes | Builds the book's notes file from all the index replies | On the PC |
+| Cross-check | Checks the notes' rules against free public sources, using web search, and marks each confirmed, updated or unsourced | API |
 
 The run sends a book's next step, checks the batch every 2 minutes, brings the result
 home and sends the step after that. It reads the queue again on every pass, so a book
@@ -86,6 +87,32 @@ right-click it and start over from a step. That step and every later one are del
 of the budget unless you change it) over a rolling seven days, so one run can't spend the
 month in a day. A step that hits either limit shows an error saying which, and when
 there's room again. Batches already sent still finish.
+
+## Cross-check: a second opinion for every rule
+
+Cross-check sends only our own paraphrased rules and their page numbers, never the PDF. It
+builds a second, public-notes file in which every claim cites a source with a URL, new public
+rules the book lacks are added, and whatever it couldn't source is listed by topic for me to
+look at. Where the two files differ, the public one wins. A book's own notes can be retired from
+the cited set, but they aren't deleted: when nothing else covers a point, a board session may
+fall back on a retired rule and has to say so in its design notes.
+
+Formulas get checked against the kit's calculators on the way past. A disagreement becomes a
+backlog issue instead of a surprise on a board.
+
+## What broke: bad text and eager summaries
+
+A badly encoded scan can look like it has text and be nothing but unmapped glyphs. One test book
+did exactly that, and its stray digits were being read as page numbers. Those pages now go to OCR,
+and a book with too few readable page numbers is cited by file position, section and table.
+
+There's also a new cleanup step in a packaged version of the pipeline for another PC: it merges
+duplicate rules topic by topic and rewrites them in our own words. The first rewrite of a sample
+kept 5 of about 19 numbers. Now a check requires every number and every "must" to survive, retries
+once, and keeps whatever still goes missing exactly as written. The package hasn't had its run
+under Windows PowerShell on a real second machine yet.
+
+I like a short rule sheet as much as anyone, until the short version drops the number I needed.
 
 ## What a notes file holds
 
