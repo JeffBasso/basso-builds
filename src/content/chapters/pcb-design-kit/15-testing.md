@@ -87,3 +87,50 @@ The fixes cluster right after the kit met the real machine:
 
 Each fix landed with a test or a CI check where one was possible. Pester is pinned at
 5.7.1, because version 6's test cleanup fails on git's read-only files.
+
+## Update, Dec 5: runners that forget everything
+
+A test machine with a memory is a machine that lies to you. The desktop's sandbox already
+starts clean, but it makes my desktop the bottleneck. So there are now two new pools of
+GitHub Actions runners on a separate Proxmox host in my own lab. One honest caveat first: they're
+built and running, but **no test workflow uses them yet.** Everything above is still how a run
+happens today. Moving the jobs over, with a fallback to GitHub's machines, is the next step.
+
+| Pool | What one job gets | How it resets |
+|---|---|---|
+| Windows | A Windows 11 VM that takes exactly one job | Shuts down and rolls back to a clean snapshot |
+| Linux | A fresh unprivileged pod on a small two-VM k3s cluster | Pod deleted after the job; the jobs VM returns to a snapshot nightly and is replaced weekly |
+
+Both sit on their own network segment. They can reach the internet and nothing else at home, and
+nothing connects in to them. That isn't taken on faith: a throwaway probe VM tries the things that
+must be blocked, and each target is first shown to be answering, so a check can't pass because
+something was switched off. The nightly job repeats it.
+
+### Two ways to do it
+
+The case for one Linux VM is a good one: it's simpler, there's less to patch, and every job
+still gets its own unprivileged pod on a host that's short of memory. It lost on who can read
+what. The runners need a GitHub token, and a job is code I'm in the middle of testing. On one VM,
+the token shares a machine with that code. So one VM holds the token and runs no jobs, another
+runs jobs and can't read it, and a single network port is open between them. The price of that
+wall was about 2 GB of memory. To fit it all, the lab's other cluster went from 12 GB to 8 GB,
+and a Windows image rebuild pauses the Linux runners first and starts them again afterward.
+
+### What broke
+
+The first live run found five faults on the Windows side, among them an installer that reinstalled
+Windows in a loop, clocks running in the wrong time zone, and a failure that sat waiting on an error
+window nobody could see. The Linux side found seven, including a restarted VM whose old "ready"
+status was mistaken for the new one. It now waits for a fresh heartbeat. A separate review of the
+Linux work then found seven important problems that the live run hadn't, such as a runner that kept
+failing to start while reporting itself as merely paused.
+
+Then the deliberate abuse. The Windows controller was killed in the middle of swapping in a new
+image, once before the commit and once after. Before, the old image came back. After, the new one
+stayed. Neither left a stray disk. A good swap took about 10 minutes; a deliberately broken one
+took 22 to be rejected, and with one Windows VM the pool takes no jobs while that happens.
+
+If you're building one, test the "can't" as hard as the "can," and kill your own controller before
+the power company does it for you.
+
+I thought the hard part of a runner was running the job; it turns out it's forgetting it ever did.

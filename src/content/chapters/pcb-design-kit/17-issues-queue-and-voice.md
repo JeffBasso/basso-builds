@@ -2,8 +2,8 @@
 project: pcb-design-kit
 title: "The work queue: issues, the phone and voice calls"
 order: 17
-date: 2026-12-03
-summary: "Kit issues, pull requests and board gates run as background Claude Code sessions in their own git worktrees. Every open issue says whose turn it is, sprints get their questions and specs settled before a two-day build clock starts, a named fix-it jumps the line, merges go through a rebasing queue, and on a voice call one marked comment runs a batch of GitHub actions."
+date: 2026-12-05
+summary: "Kit issues, pull requests and board gates run as background Claude Code sessions in their own git worktrees. Every open issue says whose turn it is, sprints get their questions and specs settled before a two-day build clock starts and end by running their own demo, a named fix-it jumps the line, merges go through a rebasing queue, and on a voice call one marked comment runs a batch of GitHub actions."
 status: published
 ---
 
@@ -43,7 +43,8 @@ board and project repos, with an Owner column read from those labels. Each item 
 what it is waiting for, and platform alerts from a private overlay repo appear in the Work list
 and in "What's waiting on me?". A GitHub project board shows the same thing as a Kanban of
 moving work, from Queued to Done, with a swimlane per track. Dragging a card is a real move:
-the next watch pass changes the labels, parent or milestone to match.
+the next watch pass changes the labels, parent or milestone to match. An issue whose pull
+request is waiting for me sits in my column, with a field for how the PR's checks stand.
 
 ## How a session runs
 
@@ -89,6 +90,14 @@ and starts it when a slot is free.
 each merge starts the next. A stuck child pauses the tree with one comment saying why. When
 the last child closes, a fresh session checks what's left and closes the parent itself.
 
+**When to split.** A ticket usually stays one PR. Steps that must happen in order, where no
+step is useful alone, are tasks in one plan: one session, one branch, one PR, a commit per
+task. A sub-issue has to earn its place by naming a reason, either a slice that merges and
+works end to end on its own, or a piece that can truly build in parallel with another. Since
+sub-issues still build one at a time, only the first reason counts today. The rule came from
+one ticket that became four, each waiting on the one before, with its own questions, spec and
+approval at every level. Four rounds of paperwork for one piece of work.
+
 ## Sprints, tracks and a clock
 
 A sprint is a parent issue titled `Sprint N: <theme>` with its picks as children, and it gets a
@@ -119,8 +128,24 @@ Wait, why make a one-person project do story points? Because the clock is fixed,
 number a sprint is just a wish list. The review shows points planned against points shipped.
 
 A sprint then builds for **two days**, or until every pick closes. At the end a pick has shipped,
-is waiting for my merge, or leaves for the backlog. The summary lands on a Review issue, and the
-track's next sprint starts without waiting for me to read it, as long as it has settled.
+is waiting for my merge, or leaves for the backlog.
+
+### The demo decides
+
+A sprint's goal is written as its demo: a `Demo:` heading in the parent issue with the steps, in
+order, that show the thing working. When the sprint ends and the running sessions have finished
+their turns, the queue starts one more session on the Review issue. It runs those steps fresh from
+`main`, on a clean VM the kit builds where a step needs one, records the run, uploads the recording
+as a private video, posts the real output of every step and then a verdict: **passed**, **failed**,
+or **stopped** at a step only I can do. It reports. It never fixes, pushes or opens a PR.
+
+No `Demo:` heading, or no verdict, and the Review issue says plainly that the sprint didn't ship.
+A demo session gets six hours by default. The summary waits for the verdict and leads with it, and
+the track's next sprint starts once the verdict is in, whether or not I've read it.
+
+Two ways to do it. The fair case for skipping the demo: every PR already passed its tests, and a
+demo costs hours and plan usage to tell me what the checks told me. It lost because green tests say
+each piece works, and I'm buying the whole thing working from a clean start.
 
 ### Fix-its
 
@@ -160,6 +185,13 @@ The strongest case against this is simple: they're my boards, so every question 
 It lost because most of those questions had one sensible answer, and each was holding a session
 until I got to it. What keeps it honest is the check-in. At the start of "What's waiting on me?",
 the call reads each decision ChatGPT made for me, one line apiece, and I can override any of them.
+
+**The second pass.** If ChatGPT left questions with me and I haven't answered after four hours (a
+setting, 0 turns it off), it tries once more, only on what it left, and with a lower bar: being
+unsure is no longer a reason to pass the question back. It gives its recommendation as the answer
+unless the choice is hard to undo or is one that stays with me. There's no third pass, and if I
+reply while it's running, my answer wins. It only runs while its answers count as mine, and each
+pass counts against the daily budget.
 
 ChatGPT's comments show as mine on GitHub, so the queue tells writers apart by the app that wrote
 them. Its run happens on the desktop in a locked-down sandbox with no GitHub credentials and an
@@ -212,11 +244,12 @@ one or two at a time, reads the answers back and posts them. "What's waiting on 
 ChatGPT's decisions and any alerts, walks the waiting issues one question at a time, then each
 ready PR with one yes per merge. "What do you have for me?" empties the Scrum Master's agenda.
 Sprint planning takes one yes for a whole ordered plan and posts it as a parent with sub-issues.
-The sprint review rule is that the demo is run fresh on a clean machine, and the call reads that
-evidence, not a summary.
+Sprint review starts from the demo run on the Review issue: the call reads that evidence, not a
+summary.
 
 The desktop also writes a short status page every watch pass: what's running, what's held and
-why, what's on my turn and how many session slots are used. The call reads it first. It carries
+why, what waits on another item, what's on my turn (every PR waiting for me, with its checks) and
+how many session slots are used. The call reads it first. It carries
 its own expiry time, so a PC that's switched off can't pass old news off as current.
 
 Voice can't read files on GitHub, so a scheduled task keeps a plain copy of every repo's
@@ -256,6 +289,10 @@ question gets a comment after 30 minutes and goes to waiting on Jeff.
   the queue watch couldn't start without it. A one-line kind of mistake that stops everything.
 
 ## What's next
+
+A plan is written to move the queue's state out of files and into a database, with the queue
+rewritten in Python as it goes. Until then the rule is that new queue and launcher features are
+written in Python, and the PowerShell gets fixes only.
 
 Most of the queue's rules came from things it got wrong. It runs on the same rule as everything
 else in the kit: when it gets something wrong, the fix is an issue, and the issue goes through
