@@ -92,9 +92,9 @@ Each fix landed with a test or a CI check where one was possible. Pester is pinn
 
 A test machine with a memory is a machine that lies to you. The desktop's sandbox already
 starts clean, but it makes my desktop the bottleneck. So there are now two new pools of
-GitHub Actions runners on a separate Proxmox host in my own lab. One honest caveat first: they're
-built and running, but **no test workflow uses them yet.** Everything above is still how a run
-happens today. Moving the jobs over, with a fallback to GitHub's machines, is the next step.
+GitHub Actions runners on a separate Proxmox host in my own lab. The kit's pull-request checks
+now run there, with a fallback to GitHub's machines (the Dec 7 update below). The full Windows
+suite above still runs in the desktop's sandbox.
 
 | Pool | What one job gets | How it resets |
 |---|---|---|
@@ -134,3 +134,41 @@ If you're building one, test the "can't" as hard as the "can," and kill your own
 the power company does it for you.
 
 I thought the hard part of a runner was running the job; it turns out it's forgetting it ever did.
+
+## Update, Dec 7: the jobs moved in
+
+Free runners are only free if something notices when they're down. The kit's repo is private, so
+every minute on GitHub's machines comes out of a monthly allowance, and the lab runners cost
+nothing. Six of the kit's pull-request jobs now run on them: the Python tests, the bootstrap check,
+the browser extension's tests and bundle, the host scripts and a static check of the platform code.
+Only my own runs go there. A bot's run, or a pull request opened by anyone else, stays on GitHub.
+
+The fallback is the work queue's watch, every five minutes. It asks the lab how each pool is doing.
+A pool down for five minutes, or pausing for an image rebuild, sends its jobs back to GitHub until
+it recovers. If the watch can't confirm the repo is still locked down, it sends every job back at
+once. It checks that the repo is private, that forks can't run workflows, that everyone who can
+push is a maintainer, and that no deploy key can push. Jobs already queued for a pool that went
+down can't be moved, so the watch opens one issue on my turn listing them, and never cancels
+anything itself.
+
+### The numbers
+
+Medians of three runs of each job on each side, same commit, caches off:
+
+| Job | Lab total | GitHub total |
+|---|---|---|
+| Python tests | 3 m 26 s (44 s of it a runner starting) | 2 m 34 s |
+| Bootstrap check | 25 s | 38 s |
+| Host scripts | 26 s | 31 s |
+| Extension tests | 20 s | 18 s |
+
+So the lab isn't faster across the board. Wait, then why move a job that's slower? Because while
+the repo is private, free beats 50 seconds. Once it goes public, GitHub's minutes are free too, and
+a job stays in the lab only if it's faster there. The runners come off the repo before it goes public.
+
+### What broke
+
+The security scan was meant to move too. Its dependency check hung until the 15-minute limit in 2
+of 6 lab runs and in none on GitHub, cause not yet known, so it stays on GitHub until it stops hanging.
+
+The cheapest test minute is the one the lab runs, as long as the lab admits when it's down.

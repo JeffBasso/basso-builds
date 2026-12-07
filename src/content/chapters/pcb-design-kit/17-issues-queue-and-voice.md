@@ -2,7 +2,7 @@
 project: pcb-design-kit
 title: "The work queue: issues, the phone and voice calls"
 order: 17
-date: 2026-12-05
+date: 2026-12-07
 summary: "Kit issues, pull requests and board gates run as background Claude Code sessions in their own git worktrees. Every open issue says whose turn it is, sprints get their questions and specs settled before a two-day build clock starts and end by running their own demo, a named fix-it jumps the line, merges go through a rebasing queue, and on a voice call one marked comment runs a batch of GitHub actions."
 status: published
 ---
@@ -45,6 +45,12 @@ and in "What's waiting on me?". A GitHub project board shows the same thing as a
 moving work, from Queued to Done, with a swimlane per track. Dragging a card is a real move:
 the next watch pass changes the labels, parent or milestone to match. An issue whose pull
 request is waiting for me sits in my column, with a field for how the PR's checks stand.
+A sprint item that's still being planned stays in Todo whoever's turn it is, and a Planning view
+groups every open sprint item by stage. The list views show the turn label itself beside the Turn
+column, because the label is the real state and the column can lag a pass behind. A Sprints view
+gives each sprint parent its own state: planning, next sprint, waiting for a free track, building,
+parked, or ended with its review next. An ended sprint's card goes to Done instead of looking like
+it's still running.
 
 ## How a session runs
 
@@ -69,8 +75,9 @@ An issue session works in a fixed order:
 3. **Build and open a PR** that says `Closes #n` for the issue and any other issue it fully
    finishes. Small calls made mid-build go in a "Decisions I made" list in the PR.
 4. **Hand back.** The queue waits for the PR's CI checks to go green, then hands it to Jeff, and a
-   session waiting on checks gives its slot back and resumes when they finish. **Merging is the
-   approval.** Sessions never merge.
+   session waiting on checks gives its slot back and resumes when they finish. When the watch
+   closes the finished session, it also leaves one line on the issue: the PR is ready for review,
+   and the issue closes when it merges. **Merging is the approval.** Sessions never merge.
 
 A pick in a sprint splits that order in two. It writes its spec in a session of its own, before
 the sprint builds, and that session never builds. When its turn comes, a fresh session rebases on
@@ -181,6 +188,13 @@ spending money, board gate approvals, sprint pick spec approvals, the wording of
 overturning something I already decided. A daily budget (40 runs by default) caps it, and over budget the questions come
 straight to me.
 
+**Below a sprint pick, the questions never reach me.** Once I've approved a pick's spec, the
+issues under it ask ChatGPT, which reads the pick's whole thread first. Whatever it leaves goes
+back to the session, which decides from the approved spec and lists each call in its PR. The same
+happens over the daily budget. Only a question marked as one that stays with me comes to me from
+down there, and those get no second pass. Approving the spec was the decision; the details under
+it shouldn't come back as a dozen more.
+
 The strongest case against this is simple: they're my boards, so every question should be mine.
 It lost because most of those questions had one sensible answer, and each was holding a session
 until I got to it. What keeps it honest is the check-in. At the start of "What's waiting on me?",
@@ -268,7 +282,9 @@ the line, and stop-the-line work goes at once.
 Finished sessions close themselves: once a session has ended its turn with its PR open and
 nothing unpushed, the watch stops it, removes the worktree and ends any leftover processes,
 such as the MCP servers that outlive Claude Code. A session that ends with no PR and no
-question gets a comment after 30 minutes and goes to waiting on Jeff.
+question gets a comment after 30 minutes and goes to waiting on Jeff. A session that simply
+vanishes from the PC's list gets one quiet second chance: the watch resumes the same conversation,
+with no comment. If it vanishes again, or won't resume, it comes to me with the no-PR note.
 
 ## What went wrong along the way
 
@@ -285,6 +301,9 @@ question gets a comment after 30 minutes and goes to waiting on Jeff.
   that's waiting on Jeff, and the watch closing finished ones, freed them.
 - **A merged PR that said "Refs" instead of "Closes"** left its issue open and stalled a tree.
   PRs now close every issue they finish, and the tree closes a child itself in that case.
+- **Three sessions looked dead and weren't.** Each had finished, handed its PR to me and stepped
+  off its issue, but the hand-back lived on the PR, so the issue just went quiet, and quiet
+  read like a crash. Now the issue gets the one-line hand-back too.
 - **The installer forgot a file.** Sprint end shipped, the installer didn't copy its script, and
   the queue watch couldn't start without it. A one-line kind of mistake that stops everything.
 
