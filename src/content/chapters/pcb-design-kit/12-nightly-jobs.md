@@ -61,7 +61,11 @@ the page reads (the dashboard chapter).
 The nightly also looks after the runner pools on the lab's Proxmox host (the testing chapter). It
 checks that runners still can't reach anything at home, repairs a VM whose address moved, puts in
 what a kit update changed, rebuilds an image when one is due, and files an issue on my turn when a
-check or a rebuild fails or an access token is close to expiring.
+check or a rebuild fails or an access token is close to expiring. It also reads the version every
+runner is actually running, on the desktop and in both lab pools, and compares it with GitHub's
+releases: a runner below the minimum some workflows need, or more than 30 days behind a newer
+release, gets an issue. It only reads and reports; an update still goes through a PR I merge. The
+first run found every runner already on the latest release.
 
 ## Missed days and Wrap up everything
 

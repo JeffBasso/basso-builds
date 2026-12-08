@@ -44,7 +44,10 @@ what it is waiting for, and platform alerts from a private overlay repo appear i
 and in "What's waiting on me?". A GitHub project board shows the same thing as a Kanban of
 moving work, from Queued to Done, with a swimlane per track. Dragging a card is a real move:
 the next watch pass changes the labels, parent or milestone to match. An issue whose pull
-request is waiting for me sits in my column, with a field for how the PR's checks stand.
+request is waiting for me sits in my column, with a field for how the PR's checks stand. An item
+on the `waiting` turn has its own Waiting column, gray like CI, because it's nobody's turn. A card
+can be dragged out of Waiting to give it to someone, but not into it: a wait is set by the session
+that names what it waits on, never by a drag.
 A sprint item that's still being planned stays in Todo whoever's turn it is, and a Planning view
 groups every open sprint item by stage. The list views show the turn label itself beside the Turn
 column, because the label is the real state and the column can lag a pass behind. A Sprints view
@@ -135,7 +138,10 @@ Wait, why make a one-person project do story points? Because the clock is fixed,
 number a sprint is just a wish list. The review shows points planned against points shipped.
 
 A sprint then builds for **two days**, or until every pick closes. At the end a pick has shipped,
-is waiting for my merge, or leaves for the backlog.
+is waiting for my merge, or leaves for the backlog. A pick still waiting for my merge stays with
+its ended sprint until that PR merges. If the PR is closed without merging instead, the pick gets
+a day's grace (in case a redo PR is coming), then leaves for the backlog with a note saying why,
+so the old sprint can finally close.
 
 ### The demo decides
 
