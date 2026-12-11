@@ -87,3 +87,88 @@ The fixes cluster right after the kit met the real machine:
 
 Each fix landed with a test or a CI check where one was possible. Pester is pinned at
 5.7.1, because version 6's test cleanup fails on git's read-only files.
+
+## Update, Dec 5: runners that forget everything
+
+A test machine with a memory is a machine that lies to you. The desktop's sandbox already
+starts clean, but it makes my desktop the bottleneck. So there are now two new pools of
+GitHub Actions runners on a separate Proxmox host in my own lab. The kit's pull-request checks
+now run there, with a fallback to GitHub's machines (the Dec 7 update below). The full Windows
+suite above still runs in the desktop's sandbox.
+
+| Pool | What one job gets | How it resets |
+|---|---|---|
+| Windows | A Windows 11 VM that takes exactly one job | Shuts down and rolls back to a clean snapshot |
+| Linux | A fresh unprivileged pod on a small two-VM k3s cluster | Pod deleted after the job; the jobs VM returns to a snapshot nightly and is replaced weekly |
+
+Both sit on their own network segment. They can reach the internet and nothing else at home, and
+nothing connects in to them. That isn't taken on faith: a throwaway probe VM tries the things that
+must be blocked, and each target is first shown to be answering, so a check can't pass because
+something was switched off. The nightly job repeats it.
+
+### Two ways to do it
+
+The case for one Linux VM is a good one: it's simpler, there's less to patch, and every job
+still gets its own unprivileged pod on a host that's short of memory. It lost on who can read
+what. The runners need a GitHub token, and a job is code I'm in the middle of testing. On one VM,
+the token shares a machine with that code. So one VM holds the token and runs no jobs, another
+runs jobs and can't read it, and a single network port is open between them. The price of that
+wall was about 2 GB of memory. To fit it all, the lab's other cluster went from 12 GB to 8 GB,
+and a Windows image rebuild pauses the Linux runners first and starts them again afterward.
+
+### What broke
+
+The first live run found five faults on the Windows side, among them an installer that reinstalled
+Windows in a loop, clocks running in the wrong time zone, and a failure that sat waiting on an error
+window nobody could see. The Linux side found seven, including a restarted VM whose old "ready"
+status was mistaken for the new one. It now waits for a fresh heartbeat. A separate review of the
+Linux work then found seven important problems that the live run hadn't, such as a runner that kept
+failing to start while reporting itself as merely paused.
+
+Then the deliberate abuse. The Windows controller was killed in the middle of swapping in a new
+image, once before the commit and once after. Before, the old image came back. After, the new one
+stayed. Neither left a stray disk. A good swap took about 10 minutes; a deliberately broken one
+took 22 to be rejected, and with one Windows VM the pool takes no jobs while that happens.
+
+If you're building one, test the "can't" as hard as the "can," and kill your own controller before
+the power company does it for you.
+
+I thought the hard part of a runner was running the job; it turns out it's forgetting it ever did.
+
+## Update, Dec 7: the jobs moved in
+
+Free runners are only free if something notices when they're down. The kit's repo is private, so
+every minute on GitHub's machines comes out of a monthly allowance, and the lab runners cost
+nothing. Six of the kit's pull-request jobs now run on them: the Python tests, the bootstrap check,
+the browser extension's tests and bundle, the host scripts and a static check of the platform code.
+Only my own runs go there. A bot's run, or a pull request opened by anyone else, stays on GitHub.
+
+The fallback is the work queue's watch, every five minutes. It asks the lab how each pool is doing.
+A pool down for five minutes, or pausing for an image rebuild, sends its jobs back to GitHub until
+it recovers. If the watch can't confirm the repo is still locked down, it sends every job back at
+once. It checks that the repo is private, that forks can't run workflows, that everyone who can
+push is a maintainer, and that no deploy key can push. Jobs already queued for a pool that went
+down can't be moved, so the watch opens one issue on my turn listing them, and never cancels
+anything itself.
+
+### The numbers
+
+Medians of three runs of each job on each side, same commit, caches off:
+
+| Job | Lab total | GitHub total |
+|---|---|---|
+| Python tests | 3 m 26 s (44 s of it a runner starting) | 2 m 34 s |
+| Bootstrap check | 25 s | 38 s |
+| Host scripts | 26 s | 31 s |
+| Extension tests | 20 s | 18 s |
+
+So the lab isn't faster across the board. Wait, then why move a job that's slower? Because while
+the repo is private, free beats 50 seconds. Once it goes public, GitHub's minutes are free too, and
+a job stays in the lab only if it's faster there. The runners come off the repo before it goes public.
+
+### What broke
+
+The security scan was meant to move too. Its dependency check hung until the 15-minute limit in 2
+of 6 lab runs and in none on GitHub, cause not yet known, so it stays on GitHub until it stops hanging.
+
+The cheapest test minute is the one the lab runs, as long as the lab admits when it's down.
