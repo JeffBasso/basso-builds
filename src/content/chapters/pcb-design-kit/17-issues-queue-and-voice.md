@@ -137,7 +137,10 @@ the last picks to the next one. It also says what share of the weekly plan the s
 Wait, why make a one-person project do story points? Because the clock is fixed, and without a
 number a sprint is just a wish list. The review shows points planned against points shipped.
 
-A sprint then builds for **two days**, or until every pick closes. At the end a pick has shipped,
+A sprint then builds for **two days**, or until every pick closes; then it is due, and keeps
+building until its suite's review. Sprints that start side by side in different tracks form a
+suite. Once one of them is due, no new sprint starts in any track until the suite's review issue
+is closed. When the review closes, each sprint ends. At the end a pick has shipped,
 is waiting for my merge, or leaves for the backlog. A pick still waiting for my merge stays with
 its ended sprint until that PR merges. If the PR is closed without merging instead, the pick gets
 a day's grace (in case a redo PR is coming), then leaves for the backlog with a note saying why,
@@ -154,7 +157,7 @@ or **stopped** at a step only I can do. It reports. It never fixes, pushes or op
 
 No `Demo:` heading, or no verdict, and the Review issue says plainly that the sprint didn't ship.
 A demo session gets six hours by default. The summary waits for the verdict and leads with it, and
-the track's next sprint starts once the verdict is in, whether or not I've read it.
+the suite's review issue comes to my agenda once every sprint in the suite is due.
 
 Two ways to do it. The fair case for skipping the demo: every PR already passed its tests, and a
 demo costs hours and plan usage to tell me what the checks told me. It lost because green tests say
