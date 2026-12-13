@@ -171,6 +171,10 @@ end doesn't move. A sprint takes three; past that the next one goes to the backl
 building in the track, it starts anyway. A fix-it still open at the end goes first into the next
 sprint, or carries on by itself if there isn't one. Only I name them: something a session finds is a follow-up, not a fix-it.
 
+A fix-it goes ahead of the work that's waiting, never ahead of work that's begun. A pick keeps its
+place once it has a session, an open PR, a "Started on the desktop" comment for its build or a
+merged PR. If the queue can't check, the pick keeps its place and the reply says what failed.
+
 **The queue only starts sprint work.** A `claude` label on something outside the running sprints
 is swapped for `backlog` with a note saying why. The exceptions are work already started, board
 gates, a broken `main` and an exposure or leaked credential. Something found while working goes
@@ -275,6 +279,11 @@ why, what waits on another item, what's on my turn (every PR waiting for me, wit
 how many session slots are used. The call reads it first. It carries
 its own expiry time, so a PC that's switched off can't pass old news off as current.
 
+The page also lists every issue labelled `claude` that isn't running, and why: next in its
+sprint, behind another item, or couldn't be checked. One that nothing is going to start is marked
+**STUCK**. After two complete checks in a row agree, the issue gets one comment saying how to
+start it. The queue doesn't start it by itself.
+
 Voice can't read files on GitHub, so a scheduled task keeps a plain copy of every repo's
 `main` in Google Drive, with `.txt` added to code files so Drive opens them as text.
 
@@ -315,6 +324,10 @@ with no comment. If it vanishes again, or won't resume, it comes to me with the 
   read like a crash. Now the issue gets the one-line hand-back too.
 - **The installer forgot a file.** Sprint end shipped, the installer didn't copy its script, and
   the queue watch couldn't start without it. A one-line kind of mistake that stops everything.
+- **A fix-it cut in front of work already half done.** The pick's first PR had merged and its
+  session record was gone, so the queue took it for not started. Then my reply on it was filed as
+  a design answer instead of starting it. A label I toggled by hand is a poor scheduler. Both
+  checks now look for evidence that the build began.
 
 ## What's next
 

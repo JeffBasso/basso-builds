@@ -21,7 +21,10 @@ watched and gets closed, and where the kit keeps itself up to date.
 | Bottom tabs | **Issues** and **Pull requests** across the kit and every board and project repo, plus one tab per running Claude Code session (the work queue, its own chapter) |
 | Status bar | The Claude plan's weekly limit, how much is used and when it resets |
 
-Every button has a tooltip, and the lists refresh themselves.
+Every button has a tooltip, and the lists refresh themselves. The timed checks that read files and
+start programs run in one background task, so the window only has to show the results. When it's
+minimized or behind another program, it pauses the board scan and the GitHub-side refreshes and
+slows the work queue check from every 5 seconds to every 30.
 
 ## Projects and parts
 
@@ -111,6 +114,9 @@ itself, the status line shows both limits the same way, shortest window first:
 - **Updating under live sessions.** An open session keeps the rules it read at its start,
   while an update replaces the hooks at once. That mismatch is why updates now drain the
   queue first instead of just running the installer.
+- **Not Responding.** The timers did their reading on the window's own thread, so typing lagged.
+  Moving that work to the background fixed the timers. One stall of a few seconds is left, when the
+  list rebuilds after a GitHub refresh, and it's on the backlog.
 
 ## What's next
 

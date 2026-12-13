@@ -20,7 +20,7 @@ chat can read. **Claude can watch the install as it runs** and tell you what wen
 | Step | What happens |
 |---|---|
 | **Preflight** | Windows version, PowerShell, winget, a warning under 10 GB free, and a check that GitHub is reachable. |
-| **Prerequisites** | Through winget, each with a minimum version: Git, Node.js LTS, Python 3.12, a Java 25 runtime (Freerouting 2.5.0 needs it) and the GitHub CLI. |
+| **Prerequisites** | Through winget, each with a minimum version: Git, Node.js LTS, Python 3.12, a Java 25 runtime (Freerouting 2.5.0 needs it) and the GitHub CLI. Node has to be at its release line's latest security release or newer, checked again on every update; an older one is upgraded. |
 | **KiCad 10** | Then a check that KiCad's bundled Python can import `pcbnew`. |
 | **Claude Code** | Installed, or updated if it's too old for voice dictation. |
 | **PowerShell 7** | Claude Code's PowerShell tool needs it. |
