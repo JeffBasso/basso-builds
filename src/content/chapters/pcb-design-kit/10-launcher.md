@@ -82,11 +82,21 @@ back to it. The **Update kit** button then reads `Up to date`, `Install update (
 You rarely need to press it. A scheduled task checks every five minutes, with or without
 the launcher open, and when an update is waiting it **drains** the work queue first: nothing
 new starts, running sessions finish their step and are stopped, the installer runs hidden,
-and then every stopped session is resumed. The drain has a 30-minute timeout for a working
-session, and gives up cleanly at 60 minutes with nothing installed. OBS running holds off an
-automatic update; a click goes ahead regardless. The same version isn't tried twice within
-an hour, so a failed update can't loop. While it runs the button says **Waiting to update**
-and the status line names what it's waiting for.
+and then every stopped session is resumed. An OBS recording holds off an automatic update; a
+click goes ahead regardless. The same version isn't tried twice within an hour, so a failed
+update can't loop.
+
+Only real work holds the drain. A session that's busy gets 30 minutes, and then the kit
+updates around it: it isn't stopped, and it finishes on the rules it started with. An idle one
+that won't stop doesn't hold anything up. A session parked on a question, on tests or on
+another merge is put away at once, and a finished question session is simply ended. If
+something else is still holding at 60 minutes (a hung job, say), the drain gives up with nothing
+installed.
+
+And you can see who's holding it. The status line, the queue page, the phone feed and a
+voice call all read one list: who, since when, their deadline and what happens then. A holder
+that's had no activity for 15 minutes is called quiet. It's only said; nothing gets stopped
+for it.
 
 The installer's output shows in a panel under the Parts list. When it ends cleanly the
 window restarts itself; if a step failed, the output stays up.
@@ -114,6 +124,9 @@ itself, the status line shows both limits the same way, shortest window first:
 - **Updating under live sessions.** An open session keeps the rules it read at its start,
   while an update replaces the hooks at once. That mismatch is why updates now drain the
   queue first instead of just running the installer.
+- **One parked session held a sprint for eight days.** Its questions were asked, nothing was
+  running, and the update kept treating it as something to wait for. That's why only real work
+  holds a drain now.
 - **Not Responding.** The timers did their reading on the window's own thread, so typing lagged.
   Moving that work to the background fixed the timers. One stall of a few seconds is left, when the
   list rebuilds after a GitHub refresh, and it's on the backlog.
