@@ -82,6 +82,16 @@ An issue session works in a fixed order:
    closes the finished session, it also leaves one line on the issue: the PR is ready for review,
    and the issue closes when it merges. **Merging is the approval.** Sessions never merge.
 
+**Independent tasks build at once.** Each task in a plan lists the files it touches and the tasks
+it depends on. A check turns those lines into batches: tasks share a batch only if neither needs
+the other and no file is in both, and anything that changes a KiCad design file runs alone. Each
+task in a batch gets its own subagent, branch and worktree, three at a time by default. The
+session checks and merges them one at a time, so it's still one PR. A thread with no new commit,
+file change or output for 15 minutes is stopped, its work kept, and retried once before the
+session does it itself. The first plan built this way was the one that added it: three tasks side
+by side, then three in order. The stall stop and a real merge conflict between threads haven't
+happened yet outside the written rules and tests.
+
 A pick in a sprint splits that order in two. It writes its spec in a session of its own, before
 the sprint builds, and that session never builds. When its turn comes, a fresh session rebases on
 `main`, checks the spec against what has merged since I approved it, posts its plan for the record
@@ -137,20 +147,26 @@ the last picks to the next one. It also says what share of the weekly plan the s
 Wait, why make a one-person project do story points? Because the clock is fixed, and without a
 number a sprint is just a wish list. The review shows points planned against points shipped.
 
-A sprint then builds for **two days**, or until every pick closes; then it is due, and keeps
-building until its suite's review. Sprints that start side by side in different tracks form a
-suite. Once one of them is due, no new sprint starts in any track until the suite's review issue
-is closed. When the review closes, each sprint ends. At the end a pick has shipped,
-is waiting for my merge, or leaves for the backlog. A pick still waiting for my merge stays with
-its ended sprint until that PR merges. If the PR is closed without merging instead, the pick gets
-a day's grace (in case a redo PR is coming), then leaves for the backlog with a note saying why,
-so the old sprint can finally close.
+A sprint then builds for **two days**, or until every pick closes; then it is **due**. Due isn't
+ended. Its open picks keep getting turns, the next sprint in its track starts beside it, and the
+queue never moves a pick out. The sprint ends when its last pick has closed or I've moved it, and
+leaves one note saying what shipped and when.
+
+Sprints that start side by side in different tracks form a **suite**, reviewed on one issue. That
+review is a report: summaries and demos go on it, and nothing waits for it. The summary counts as
+shipped only the points for picks closed by the planned end, so running late still shows.
+
+It didn't start that way. The review used to be a gate: once one sprint was due, no new sprint
+started anywhere until I closed it. Then three sprints reached their end date on the same
+midnight, everything stopped to wait for me, and one of the three had shipped 0 of its 23
+points. The argument for the gate was good: a forced review means nobody builds past a plan
+without looking at it. It lost because the looking was on my schedule and the building wasn't.
 
 ### The demo decides
 
 A sprint's goal is written as its demo: a `Demo:` heading in the parent issue with the steps, in
-order, that show the thing working. When the sprint ends and the running sessions have finished
-their turns, the queue starts one more session on the Review issue. It runs those steps fresh from
+order, that show the thing working. When the sprint is due, the queue starts one more session on
+the suite's review issue. It runs those steps fresh from
 `main`, on a clean VM the kit builds where a step needs one, records the run, uploads the recording
 as a private video, posts the real output of every step and then a verdict: **passed**, **failed**,
 or **stopped** at a step only I can do. It reports. It never fixes, pushes or opens a PR.
@@ -167,9 +183,10 @@ each piece works, and I'm buying the whole thing working from a clean start.
 
 **"Fix-it: what's broken"**, said on a call or in any session, files an issue that goes first in
 its track's building sprint and starts at once, alongside the pick that's building. The sprint's
-end doesn't move. A sprint takes three; past that the next one goes to the backlog. With nothing
-building in the track, it starts anyway. A fix-it still open at the end goes first into the next
-sprint, or carries on by itself if there isn't one. Only I name them: something a session finds is a follow-up, not a fix-it.
+planned end doesn't move. A sprint takes three; past that the next one goes to the backlog. With
+nothing building in the track, it starts anyway. A fix-it still open when its sprint is due stays
+in that sprint, and a new one goes to the track's sprint that isn't past its end date. Only I name
+them: something a session finds is a follow-up, not a fix-it.
 
 A fix-it goes ahead of the work that's waiting, never ahead of work that's begun. A pick keeps its
 place once it has a session, an open PR, a "Started on the desktop" comment for its build or a
@@ -180,6 +197,21 @@ is swapped for `backlog` with a note saying why. The exceptions are work already
 gates, a broken `main` and an exposure or leaked credential. Something found while working goes
 to the backlog for sprint review. Only a follow-up that truly blocks what's shipping, or a fix-it
 I named, joins a sprint that's building.
+
+## Cadenzas: argue the architecture first
+
+Big architecture questions get argued before anyone writes a decision record. A **Cadenza** is one
+topic in one GitHub discussion, reviewed by three roles: an Architect (ChatGPT), an Engineering
+Lead (Claude) and an Assurance Lead (a fresh Claude session for now). I decide at the end.
+
+The rule that makes it work is evidence first. Every reply lists numbered facts with sources
+before its argument. Later roles are handed those facts and a one or two line position, not the
+whole argument, and a cycle stops when it adds no new evidence, not when everyone agrees. A lone
+dissent with evidence reaches me word for word. Why not just let them talk it out? Because three
+models agreeing is cheap, and agreement without evidence is only a louder guess.
+
+On a call, a Cadenza comes up only when it needs my decision: approve, reject, defer or another
+cycle. Running the reviews is still started by hand.
 
 ## Merging
 
