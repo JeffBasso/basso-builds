@@ -102,6 +102,17 @@ while working go to the backlog for sprint review. Only four things skip that: a
 a leaked credential, a follow-up that truly blocks what is shipping, a fix-it that I name
 myself, and a broken main.
 
+## The reason behind a rule
+
+A rule without its reason gets argued again every few weeks. So the kit is starting to keep
+**decision records**: what was decided, why, and what it means at each stage of the work. The
+first one is the frame for the rest. They're living documents: when the decision changes, the
+record changes in the same pull request.
+
+A list says which files are rules and which record governs each. A check fails a pull request
+that changes a rule file without updating its record, unless the request states why the decision
+still stands. Records I haven't approved stay marked proposed, and every merge is still mine.
+
 ## Gates are pull requests
 
 The rulebook still lists the eight gates, from requirements to bring-up, but how a gate
