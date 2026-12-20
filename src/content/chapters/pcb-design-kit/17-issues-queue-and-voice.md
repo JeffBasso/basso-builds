@@ -129,6 +129,11 @@ start the clock. A pick added before that joins the planning. One added after go
 next sprint, or to the backlog if there isn't one. A pick that won't settle can be bumped to the
 backlog so the rest can start.
 
+A pick that's only a parent for smaller issues doesn't need a spec of its own. It clears
+through them: each one asks its questions and gets a spec, and the parent's points are their
+sum. Before that rule, one such parent could never clear, and a whole sprint sat waiting on
+nobody. A fix-it never holds a sprint either; it isn't counted at the gate.
+
 Each spec ends with **story points** (1, 2, 3, 5, 8 or 13, and a spec with none counts as 13). At
 settling, the queue compares the total with the track's velocity, the average points shipped over
 its last three sprints (20 until there are three). If the sprint doesn't fit, it offers to move
@@ -222,7 +227,12 @@ pass counts against the daily budget.
 
 ChatGPT's comments show as mine on GitHub, so the queue tells writers apart by the app that wrote
 them. Its run happens on the desktop in a locked-down sandbox with no GitHub credentials and an
-allowlist of hosts it may fetch from.
+allowlist of hosts it may fetch from. It reads a named list of folders, not the whole PC, and
+it can't write to any of them.
+
+If that sandbox can't start, reviews pause and say why once, instead of each one landing on me.
+The queue keeps checking and restarts them by itself. After 12 hours, each waiting issue comes
+to me as a step at the desk.
 
 ## From the phone
 
@@ -258,6 +268,8 @@ that runs costs at least a minute of GitHub-hosted time.
 | `fix-it:` | Files a fix-it first in its track's building sprint and starts it |
 | `merge #n <commit>` | Queues a PR to merge |
 | `site update` | Writes the build log for every day since the last one, as one pull request |
+| `new idea`, `reply discussion` | Starts an idea, or adds to its thread |
+| `promote`, `keep`, `drop discussion` | Turns an idea into a backlog issue, keeps it, or closes it with a reason |
 
 Claude says each command aloud and posts it only after a yes. That spoken yes replaces the
 form, and it's the check against text Claude reads on the call tricking it into posting a
@@ -269,7 +281,8 @@ doesn't pick them up in that order.
 The rulebook gives the call a routine. "Work issue N" reads the issue, asks its open questions
 one or two at a time, reads the answers back and posts them. "What's waiting on me?" reads
 ChatGPT's decisions and any alerts, walks the waiting issues one question at a time, then each
-ready PR with one yes per merge. "What do you have for me?" empties the Scrum Master's agenda.
+ready PR with one yes per merge. "What do you have for me?" empties the Scrum Master's agenda,
+then goes through the ideas.
 Sprint planning takes one yes for a whole ordered plan and posts it as a parent with sub-issues.
 Sprint review starts from the demo run on the Review issue: the call reads that evidence, not a
 summary.
@@ -286,6 +299,17 @@ start it. The queue doesn't start it by itself.
 
 Voice can't read files on GitHub, so a scheduled task keeps a plain copy of every repo's
 `main` in Google Drive, with `.txt` added to code files so Drive opens them as text.
+
+## Ideas get their own board
+
+An idea isn't work yet, so it doesn't get to sit in the issue list pretending. Ideas live in
+the kit repo's GitHub Discussions, one thread each, and nothing there starts anything. On a
+call I hear the new ones and the ones with new replies, and each gets a verdict: **promote** it
+to a backlog issue, **keep** it (it comes back when someone replies) or **drop** it with a
+reason. An architecture idea is never promoted straight to an issue. It gets an architecture
+review and an approved decision record first.
+
+Discussions are for thinking, decision records are for decisions, issues are for work.
 
 ## Keeping it from eating the plan
 
