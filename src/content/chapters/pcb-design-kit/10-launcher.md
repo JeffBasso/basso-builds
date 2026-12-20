@@ -101,6 +101,19 @@ for it.
 The installer's output shows in a panel under the Parts list. When it ends cleanly the
 window restarts itself; if a step failed, the output stays up.
 
+## Updates that need a click
+
+Some updates need administrator rights, and nothing in the kit takes those by itself. When one
+is waiting, a desktop icon called **Kit updates waiting** appears. One click opens a small window
+that lists them and runs them all. Windows asks once, or not at all if nothing on the list needs
+it. When everything is done, the icon deletes itself. If something fails, it stays, says why, and
+the next click runs only what's left.
+
+The administrator half trusts nothing my own account can write. It takes a short list of names it
+already knows, never a command or a path, checks the download against its published checksums and
+refuses anything older than what's installed. The easy design was to run whatever the kit folder
+holds with full rights. It lost, because anything that can edit that folder would then own the PC.
+
 ## The status bar
 
 Along the bottom: **Claude plan: weekly 42% - resets Sat 12:00 (in 4 d 3 h)**. That's the

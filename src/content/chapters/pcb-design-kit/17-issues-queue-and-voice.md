@@ -103,10 +103,10 @@ the last child closes, a fresh session checks what's left and closes the parent 
 **When to split.** A ticket usually stays one PR. Steps that must happen in order, where no
 step is useful alone, are tasks in one plan: one session, one branch, one PR, a commit per
 task. A sub-issue has to earn its place by naming a reason, either a slice that merges and
-works end to end on its own, or a piece that can truly build in parallel with another. Since
-sub-issues still build one at a time, only the first reason counts today. The rule came from
-one ticket that became four, each waiting on the one before, with its own questions, spec and
-approval at every level. Four rounds of paperwork for one piece of work.
+works end to end on its own, or a piece that can truly build in parallel with another. In a
+sprint, sub-issues marked "Parallel with" each other start together; the rest run in order.
+The rule came from one ticket that became four, each waiting on the one before, with its own
+questions, spec and approval at every level. Four rounds of paperwork for one piece of work.
 
 ## Sprints, tracks and a clock
 
@@ -150,6 +150,24 @@ is waiting for my merge, or leaves for the backlog. A pick still waiting for my 
 its ended sprint until that PR merges. If the PR is closed without merging instead, the pick gets
 a day's grace (in case a redo PR is coming), then leaves for the backlog with a note saying why,
 so the old sprint can finally close.
+
+### Lanes
+
+A sprint used to build its picks one after another. Now it builds them in **lanes**: picks that
+touch the same files share a lane and go in order, and different lanes build at the same time,
+each pick in its own worktree and session. Up to three lanes run by default (the setting goes
+from 1 to 10).
+
+The lanes come from the files each spec says it will touch. A pick whose files aren't known
+builds alone. The next pick in a lane starts when the one before it opens its PR, without
+waiting for the merge. A pick waiting on me holds its own lane and nobody else's. Until a pick
+starts, I can move it: "move #n to lane B" or "run #n alone".
+
+Specs can be wrong, so the queue also compares what the PRs really changed. If two lanes touch
+the same file, both issues get a note, and the later PR merges second. Nothing stops building.
+
+Why not just build every pick at once? It's the fastest version on paper. It lost because two
+sessions editing the same file don't save time, they manufacture a merge conflict.
 
 ### The demo decides
 
@@ -327,6 +345,28 @@ such as the MCP servers that outlive Claude Code. A session that ends with no PR
 question gets a comment after 30 minutes and goes to waiting on Jeff. A session that simply
 vanishes from the PC's list gets one quiet second chance: the watch resumes the same conversation,
 with no comment. If it vanishes again, or won't resume, it comes to me with the no-PR note.
+
+## Nothing waits unnoticed
+
+The queue is very good at doing what it's told and, it turns out, just as good at sitting still.
+One item waited five hours for a merge that had already happened. One sprint shipped 0 of its 23
+points while sprints sat at gates for answers that were already there, or could never come.
+
+So a **watchdog** now runs at the end of every five-minute watch. For every pick that could be
+building and isn't, it either gets it moving or says on the queue page why not.
+
+| It sees | It does |
+|---|---|
+| A thing I was waited on for has happened | Comments with the evidence and hands the item back to Claude |
+| A session that failed or vanished, or a pick that never started | Starts it again |
+| Checks that finished, or a red PR, with nobody picking them up | Sends it back to Claude with the results |
+| A circle of blockers, or a hold it can't explain | Tells me |
+
+It never merges, approves, answers for me, changes a rule or spends money. It waits for a second
+sighting 10 minutes after the first, gets two tries per problem in 24 hours, makes at most three
+moves a pass, and then it's mine. It reads a "waiting for" line with fixed rules, no AI: a line
+it can't read is listed, never acted on. It can also be set to only say what it would do, or
+switched off.
 
 ## What went wrong along the way
 
