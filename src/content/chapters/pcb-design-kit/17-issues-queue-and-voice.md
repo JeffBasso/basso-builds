@@ -3,7 +3,7 @@ project: pcb-design-kit
 title: "The work queue: issues, the phone and voice calls"
 order: 17
 date: 2026-12-07
-summary: "Kit issues, pull requests and board gates run as background Claude Code sessions in their own git worktrees. Every open issue says whose turn it is, sprints get their questions and specs settled before a two-day build clock starts and end by running their own demo, a named fix-it jumps the line, merges go through a rebasing queue, and on a voice call one marked comment runs a batch of GitHub actions."
+summary: "Kit issues, pull requests and board gates run as background Claude Code sessions in their own git worktrees. Every open issue says whose turn it is, sprints get their questions and specs settled before a two-day build clock starts and end by running their own demo, a named fix-it jumps the line, merges go through a rebasing queue that a reviewed PR can join by itself, Claude and ChatGPT sign their own work on GitHub, and on a voice call one marked comment runs a batch of GitHub actions."
 status: published
 ---
 
@@ -80,7 +80,8 @@ An issue session works in a fixed order:
 4. **Hand back.** The queue waits for the PR's CI checks to go green, then hands it to Jeff, and a
    session waiting on checks gives its slot back and resumes when they finish. When the watch
    closes the finished session, it also leaves one line on the issue: the PR is ready for review,
-   and the issue closes when it merges. **Merging is the approval.** Sessions never merge.
+   and the issue closes when it merges. Sessions never merge their own work. Which PRs wait for
+   my yes, and which can merge after their reviews, is under [Merging](#merging).
 
 **Independent tasks build at once.** Each task in a plan lists the files it touches and the tasks
 it depends on. A check turns those lines into batches: tasks share a batch only if neither needs
@@ -243,9 +244,29 @@ the PR on its base in a temporary worktree and lets generated files regenerate i
 counting as conflicts. A real conflict pushes nothing and sends the issue back to `claude` with
 the list of files. My yes is for the change I heard read back, not for one commit hash, so it
 stands through a clean rebase. If the rebase changed the PR's own change, the worker asks for a
-fresh read-back. A red check goes to Claude first, and a fix that touches only tests or CI can
-merge under the same yes. Anything else comes back to me. The Pull requests tab has a **Merge**
+fresh read-back. A red check goes to Claude first, and so does a conflict. My yes carries through
+the fix when the only changes beyond the conflicted files are tests, CI and generated files, the
+fix touches no new critical file, every check is green and the session states in the PR that it
+still does what it did. Anything else comes back to me. The Pull requests tab has a **Merge**
 button that feeds the same queue.
+
+### A finished PR can queue itself
+
+A PR that a queue session finished now joins the merge queue without me, after three things
+pass in order: the session's own code review of the newest commit, every check green on that
+commit (a repo where no check runs never counts as green), and a read-only ChatGPT review of the
+same commit with nothing blocking. A blocking finding goes back to Claude. The merge comment says
+it was queued automatically and names the reviews. A dependency-update PR needs only green checks.
+
+Some PRs still wait for my yes: anything touching a board's files or a board repo, gate PRs,
+*critical* merges (a change to the files that hold the rules, or to the ones that decide what may
+merge), anything I've marked to hold, commented on or reviewed, and anything whose state can't be
+read. It's one checkbox in Settings to turn off.
+
+The fair case against it: merging was the approval, and it was mine. That was a good rule, and it
+had one flaw. It made me the queue. What kept me comfortable is the shape of the exceptions: a PR
+can't loosen the rules that gate it and then merge itself, because those files are on the
+critical list.
 
 ## ChatGPT gets the questions first
 
@@ -275,14 +296,30 @@ unless the choice is hard to undo or is one that stays with me. There's no third
 reply while it's running, my answer wins. It only runs while its answers count as mine, and each
 pass counts against the daily budget.
 
-ChatGPT's comments show as mine on GitHub, so the queue tells writers apart by the app that wrote
-them. Its run happens on the desktop in a locked-down sandbox with no GitHub credentials and an
-allowlist of hosts it may fetch from. It reads a named list of folders, not the whole PC, and
+The ChatGPT runner on the desktop posts under its own GitHub identity (more below), though
+ChatGPT used through its web connector still shows as me. Its run happens on the desktop in a
+locked-down sandbox with no GitHub credentials and an allowlist of hosts it may fetch from. It reads a named list of folders, not the whole PC, and
 it can't write to any of them.
 
 If that sandbox can't start, reviews pause and say why once, instead of each one landing on me.
 The queue keeps checking and restarts them by itself. After 12 hours, each waiting issue comes
 to me as a step at the desk.
+
+## Who did that?
+
+For a long time every commit, comment and merge on GitHub had my name on it, whoever had done
+the work. That also meant I couldn't formally approve any of it, because GitHub won't let you
+approve your own pull request.
+
+So each engine now has its own **GitHub App**. Claude's sessions, the nightly run and the merge
+queue push, open PRs, comment and merge as Claude's App. The ChatGPT runner does the same as
+ChatGPT's. My terminal, the launcher's buttons and my approvals stay mine. An App's comment or
+label counts as a session's, never as my answer or approval.
+
+The part I care about is the failure case. A session asks for a short-lived token each time it
+needs one, and holds no key. If it can't get one, it stops and says why. It never carries on as me
+or as the other engine. The Apps also have no administration permission, so they can't change
+settings or branch protection.
 
 ## From the phone
 
@@ -292,8 +329,7 @@ answers at once with "Queued for the desktop", edited to "Started on the desktop
 picks it up, or to say why it was held. Every comment Claude posts carries a hidden marker, so
 nothing Claude writes ever starts work. Only Jeff's own labels, replies and mentions count.
 
-Sessions post with Jeff's own sign-in, and GitHub never notifies you of your own comments. So
-whenever an item goes to waiting on Jeff, a GitHub Actions bot posts a one-line mention with
+Whenever an item goes to waiting on Jeff, a GitHub Actions bot posts a one-line mention with
 the question's heading, which is what makes the phone buzz. A permission prompt still needs
 the desktop; the issue gets a comment saying so.
 
@@ -378,6 +414,15 @@ question gets a comment after 30 minutes and goes to waiting on Jeff. A session 
 vanishes from the PC's list gets one quiet second chance: the watch resumes the same conversation,
 with no comment. If it vanishes again, or won't resume, it comes to me with the no-PR note.
 
+## What did that session cost?
+
+The kit now asks every session it starts, and every ChatGPT review, to report its cost, tokens,
+tool calls, durations and errors, each tied to its issue. Prompts, replies, commands, file paths
+and error text are never sent, and every field has to be on a keep list to get through. The
+cost is an estimate at API prices, useful for comparing sessions rather than as a bill. It's
+built and merged; the end-to-end check on the real setup is still to come, so I'm not quoting a
+number from it yet.
+
 ## Nothing waits unnoticed
 
 The queue is very good at doing what it's told and, it turns out, just as good at sitting still.
@@ -424,6 +469,11 @@ switched off.
   session record was gone, so the queue took it for not started. Then my reply on it was filed as
   a design answer instead of starting it. A label I toggled by hand is a poor scheduler. Both
   checks now look for evidence that the build began.
+- **The queue's session settings were silently ignored.** Two hooks were written in a form Claude
+  Code didn't accept, and it dropped the whole settings block, not just the hooks. So queue
+  sessions ran without the worktree setting, the block on recording control, and the hooks that
+  deliver my replies and report permission prompts. It was a one-line fix, found while testing
+  something else, with a test on the exact text now.
 
 ## What's next
 
