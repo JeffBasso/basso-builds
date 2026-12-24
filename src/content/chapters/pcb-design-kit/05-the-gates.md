@@ -68,6 +68,14 @@ Most of these came straight out of problems on the first real board.
 - **Trace rules from code (G2, G4, G5).** Currents and working voltages are inputs, and a
   script writes the netclasses and the design-rules file from IPC-2221 numbers. The DRC at G5
   runs against them.
+- **Rules reach the router (layout, G5).** Until late December, Freerouting got only the
+  netclasses. The inner-layer widths, voltage clearances and pair rules were first seen by the
+  DRC, after the copper was down. Now one command routes a copy of the board with those rules
+  written into the router's input, checks the result and leaves the real board alone until I
+  apply a run. On the trial copy of the amp board it added no inner-width, voltage-clearance or
+  pair failures and kept all 965 locked items. It did not finish the board: 100 of 622
+  connections were left, and it still narrows some wide tracks, which I widen by hand. Local
+  clearance exceptions can't be told to the router, so those pins are routed and locked first.
 - **Parts check (G2, G6).** Lifecycle, stock and price at DigiKey and Mouser for every part
   and alternate, at the build quantity and again at the real order quantity.
 - **Headless Update PCB (G4).** A script does what KiCad's Update PCB from Schematic does,
