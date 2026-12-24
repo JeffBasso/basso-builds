@@ -44,7 +44,7 @@ fits in? It now runs at four points.
 |---|---|
 | **G2** | A rough floor from the BOM's courtyards, at every layer count still open, sets a provisional outline in the project's interface file. |
 | **G4** | An exact estimate from the placed board: a routing floor from courtyards and keep-outs, a thermal floor from each hot part's worst-case loss and copper area, and three candidate outlines. Every part's height, heat sinks included, is checked against the limit for its side. |
-| **Start of layout** | Size trials: every candidate outline at every open layer count is routed (by Quilter, or by Freerouting after the critical nets are hand-routed), checked for DRC, temperature and height, and priced on PCBWay's quote form. |
+| **Start of layout** | Size trials: every candidate outline at every open layer count is routed (by Quilter, or by Freerouting with the generated trace rules, after the critical nets are hand-routed), checked for DRC, temperature and height, and priced on PCBWay's quote form. |
 | **G5** | The pick: the smallest outline that passes at each layer count, both shown with prices, and the result recorded so later estimates get better. |
 
 ## A lesson from day 5

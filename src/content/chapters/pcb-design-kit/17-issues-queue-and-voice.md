@@ -373,10 +373,23 @@ the line, and stop-the-line work goes at once.
 
 Finished sessions close themselves: once a session has ended its turn with its PR open and
 nothing unpushed, the watch stops it, removes the worktree and ends any leftover processes,
-such as the MCP servers that outlive Claude Code. A session that ends with no PR and no
-question gets a comment after 30 minutes and goes to waiting on Jeff. A session that simply
-vanishes from the PC's list gets one quiet second chance: the watch resumes the same conversation,
-with no comment. If it vanishes again, or won't resume, it comes to me with the no-PR note.
+such as the MCP servers that outlive Claude Code. A session that simply vanishes from the PC's
+list gets one quiet second chance: the watch resumes the same conversation, with no comment. If it
+vanishes again, or won't resume, it comes to me with the no-PR note.
+
+**Being idle is never a reason to stop a session.** Plenty of them end a turn on purpose, because
+they've handed work to helpers and will be woken when one finishes. So each session now saves what
+it still has running at the end of every turn, and the page says so ("waiting on 3 helpers").
+Wait, how do you tell a patient session from a stuck one? Nothing running, no finished PR and 30
+quiet minutes; or helpers that show no progress for 30 minutes; or a last turn that failed. A stuck
+one is restarted in the same conversation and told to carry on, or to put its question on the issue
+if it's waiting for me. Two tries, then it's mine, with what was tried.
+
+The old rule stopped any session that sat for 30 minutes with no PR and no question. It was cheap
+and it cleared slots, which is a real argument with a cap on sessions. It lost the day it stopped
+two sessions with a note that they probably hadn't finished, when the truth was that their sign-in
+had run out. Now the watch checks the sign-in first. While Claude is signed out, nothing starts,
+nothing shows as running and I get one notice, plus a warning 3 days before a login ends.
 
 ## Nothing waits unnoticed
 
