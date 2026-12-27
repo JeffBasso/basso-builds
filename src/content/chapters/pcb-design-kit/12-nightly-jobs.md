@@ -18,9 +18,9 @@ The first version used a Windows scheduled task. The same day it moved to a
 and read from GitHub. It runs as Jeff, not as a service, so it has his Claude login, Drive
 and git credentials. It must never be attached to a public repo.
 
-One runner turned out not to be enough. The Windows test suite holds a runner for 40 to 60
-minutes on every PR and every merge, and a job queued behind it waited hours. So there are
-now three kinds, side by side:
+One runner turned out not to be enough. The Windows test suite used to hold a runner for 40
+to 60 minutes on every PR and every merge, and a job queued behind it waited hours. The full
+suite now runs once a night, and there are three kinds of desktop runner, side by side:
 
 | Runner | Runs | Why separate |
 |---|---|---|

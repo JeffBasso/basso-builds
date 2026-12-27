@@ -27,7 +27,7 @@ checkout. A person pays.
 | **PCBWay** | Fabricates and assembles. |
 | **CadQuery and Onshape** | 3D models for parts KiCad's library doesn't have, and CAD for enclosures and brackets. |
 | **OBS Studio, an OBSBOT camera, FFmpeg and Whisper** | Film the sessions and cut one build-video episode per gate on this PC. |
-| **Self-hosted GitHub Actions runners** | Run the nightly wrap-up, the book pipeline, the kit's tests and the work queue on the desktop. |
+| **Self-hosted GitHub Actions runners** | Run the nightly wrap-up, the book pipeline and the work queue on the desktop, and the kit's pull-request checks on throwaway runners in my lab. |
 | **A phone dashboard and the GitHub app** | Show what's happening, and hand Claude work, while you're away from the desk. |
 
 ## The problem

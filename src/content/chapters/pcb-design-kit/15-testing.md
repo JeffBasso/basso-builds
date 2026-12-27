@@ -3,25 +3,23 @@ project: pcb-design-kit
 title: "Testing, and what the real machine taught us"
 order: 15
 date: 2026-11-13
-summary: "Every pull request and every merge runs the whole kit test suite in a throwaway Windows Sandbox on the desktop, under Windows PowerShell 5.1. Most real fixes came right after first contact with the real desktop."
+summary: "Pull-request checks run on throwaway runners in my own lab, and the whole kit test suite runs nightly in a fresh Windows Sandbox on the desktop. Most real fixes came right after first contact with the real machine."
 status: published
 ---
 
 ## Where the tests run
 
 The tests used to run on GitHub's own Windows machines. Each run took about 25 minutes,
-and on a private repo Windows minutes count double, so the bill climbed fast. Now they run
-on the desktop itself, inside **Windows Sandbox**: a fresh, hidden, throwaway copy of
-Windows for each run, started by the PC's self-hosted GitHub runner. They use no GitHub
-minutes. GitHub's machine still runs the same checks, but only when started by hand.
+and on a private repo Windows minutes count double, so the bill climbed fast. Now the full
+suite runs on the desktop itself, inside **Windows Sandbox**: a fresh, hidden, throwaway
+copy of Windows for each run, started by the PC's self-hosted GitHub runner. It uses no
+GitHub minutes. GitHub's machine still runs the same checks, but only when started by hand.
 
-What starts a run:
-
-- every pull request, and `main` after each merge. A plain branch push doesn't, because
-  it would only repeat its PR's run;
-- a newer push to the same PR, or a newer merge, cancels the older run;
-- merging or closing a PR cancels its run, so a run that no longer matters doesn't hold
-  the one desktop runner.
+It runs **once a night, on `main`.** It used to run on every pull request and every merge,
+but it was the heaviest thing the desktop did, it competed with the work queue's sessions,
+and it found few real bugs. A night with nothing new is skipped. A red night opens one
+issue on my turn, naming the failed tests, and the next green night closes it. Pull
+requests are checked by smaller jobs on the lab's runners (below).
 
 ## What a run does
 
@@ -49,12 +47,11 @@ posted as a comment on a GitHub issue, so it can be read from a phone.
 Every kit change is its own branch and pull request, and the full suite takes over ten
 minutes. So before opening one, Claude runs the Pester files that cover what changed,
 parse-checks every changed PowerShell script, and puts the results in the PR description.
-The sandbox run then checks everything.
+The nightly sandbox run then checks everything.
 
 The installed kit updates itself after a merge: a watch checks every five minutes, lets
 the running Claude Code sessions reach a stopping point, installs, and resumes them. It
-doesn't wait for the tests. The same merge also starts a test run on the desktop, and
-waiting for it held the first automatic update for half an hour.
+doesn't wait for the full suite.
 
 ## What first contact taught
 
@@ -93,8 +90,8 @@ Each fix landed with a test or a CI check where one was possible. Pester is pinn
 A test machine with a memory is a machine that lies to you. The desktop's sandbox already
 starts clean, but it makes my desktop the bottleneck. So there are now two new pools of
 GitHub Actions runners on a separate Proxmox host in my own lab. The kit's pull-request checks
-now run there, with a fallback to GitHub's machines (the Dec 7 update below). The full Windows
-suite above still runs in the desktop's sandbox.
+run there (the Dec 7 and Dec 26 updates below). The full Windows suite above still runs in the
+desktop's sandbox.
 
 | Pool | What one job gets | How it resets |
 |---|---|---|
@@ -143,13 +140,11 @@ nothing. Six of the kit's pull-request jobs now run on them: the Python tests, t
 the browser extension's tests and bundle, the host scripts and a static check of the platform code.
 Only my own runs go there. A bot's run, or a pull request opened by anyone else, stays on GitHub.
 
-The fallback is the work queue's watch, every five minutes. It asks the lab how each pool is doing.
-A pool down for five minutes, or pausing for an image rebuild, sends its jobs back to GitHub until
-it recovers. If the watch can't confirm the repo is still locked down, it sends every job back at
-once. It checks that the repo is private, that forks can't run workflows, that everyone who can
-push is a maintainer, and that no deploy key can push. Jobs already queued for a pool that went
-down can't be moved, so the watch opens one issue on my turn listing them, and never cancels
-anything itself.
+That day's fallback was the work queue's watch, every five minutes: a pool that was down sent its
+jobs back to GitHub until it recovered. That turned out to be a leak, and the Dec 26 update below
+replaces it. The watch still checks that the repo is locked down: it's private, forks can't run
+workflows, everyone who can push is a maintainer, and no deploy key can push. If that check finds
+a problem, nothing runs on the lab's runners, and I get an issue.
 
 ### The numbers
 
@@ -172,3 +167,49 @@ The security scan was meant to move too. Its dependency check hung until the 15-
 of 6 lab runs and in none on GitHub, cause not yet known, so it stays on GitHub until it stops hanging.
 
 The cheapest test minute is the one the lab runs, as long as the lab admits when it's down.
+
+## Update, Dec 26: a busy runner is no excuse
+
+A fallback that fires whenever your runners are busy isn't a fallback, it's a bill. One
+evening on Dec 21, a single timeout sent every job to GitHub's paid minutes. So the rule
+flipped: tests, scans and builds now **wait** for a lab runner, however long it's busy or off
+(GitHub fails a job that has waited 24 hours). The jobs that needed root or Docker moved in
+too, onto throwaway Linux VMs.
+
+| Runner | At once | What it takes |
+|---|---|---|
+| Linux pods | 3 | Python tests, scans, static checks |
+| Small pods | 3 | Tiny jobs, such as the queue's acknowledgements, so one never waits behind a test |
+| Windows VMs | 2, shared with Linux VMs | Windows PowerShell, Windows installs and bundles |
+| Linux VMs | 2, shared with Windows VMs | Anything that needs root, Docker or a clean machine |
+
+That's 8 jobs at once. The VMs each take one job and are wiped. One exception to waiting: the
+queue's and voice inbox's small jobs go to GitHub when the small runners are away, so a
+comment still gets answered with the PC off. A test fails if any other job uses GitHub's
+machines without being listed, with its reason.
+
+**Two ways to do it.** The case for keeping the fallback is strong: nothing ever waits, and a
+slow lab never blocks a merge. It lost because it spent money exactly when nobody was
+looking.
+
+### The numbers
+
+On the first checks of the change that moved them, about 77 paid minutes of jobs dropped to 0.
+It wasn't free of waiting: the longest wait for a Windows
+runner was 33 minutes, which the second Windows VM is there to shorten. Speed is mixed. The
+big cluster test takes 38 minutes 8 seconds on a lab VM against 38 minutes 32 seconds on
+GitHub (one GitHub run, on a different commit). A collector install test takes 4 minutes 24
+seconds against 2 minutes 14.
+
+### What broke
+
+Under two busy VMs, a small write on the shared drive took up to 8.9 seconds, and the
+production cluster lives on that drive. Capping each runner VM's writes at 40 MiB/s brought
+the worst case at full load to 0.73 seconds. With all 8 jobs running, the processor touched
+100 °C and nothing crashed.
+
+If you're building one, measure what your runners do to the things that share their disk, not
+just how fast the jobs finish.
+
+I wanted free test minutes, and what I learned is that free only holds if the thing is allowed
+to make me wait.
