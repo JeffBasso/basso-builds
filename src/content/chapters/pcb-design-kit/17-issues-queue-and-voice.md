@@ -234,7 +234,9 @@ dissent with evidence reaches me word for word. Why not just let them talk it ou
 models agreeing is cheap, and agreement without evidence is only a louder guess.
 
 On a call, a Cadenza comes up only when it needs my decision: approve, reject, defer or another
-cycle. Running the reviews is still started by hand.
+cycle. The Architect's review no longer needs me to carry it across: the session on the cycle's
+issue asks for it, the desktop's ChatGPT runner posts one reply in the discussion, and the issue
+comes back to Claude. Each reply counts against the same daily budget as ChatGPT's other runs.
 
 ## Merging
 
@@ -303,7 +305,8 @@ On a voice call in the claude.ai Project, Claude can read issues and post commen
 writes that change an issue bring up a form you can't submit while talking. So there's a
 pinned **Voice inbox** issue: one comment with a marker on its first line runs up to 20
 commands in order, and stops at the first one that fails. Batching matters because every comment
-that runs costs at least a minute of GitHub-hosted time.
+that runs is a CI job of its own. Those jobs run on small runners in my lab, and go to GitHub's
+paid machines only while the lab's are away.
 
 | Command | Does |
 |---|---|
@@ -319,6 +322,7 @@ that runs costs at least a minute of GitHub-hosted time.
 | `merge #n <commit>` | Queues a PR to merge |
 | `site update` | Writes the build log for every day since the last one, as one pull request |
 | `new idea`, `reply discussion` | Starts an idea, or adds to its thread |
+| `ask chatgpt discussion <n>` | ChatGPT replies in the idea's thread, with an optional question |
 | `promote`, `keep`, `drop discussion` | Turns an idea into a backlog issue, keeps it, or closes it with a reason |
 
 Claude says each command aloud and posts it only after a yes. That spoken yes replaces the
@@ -358,6 +362,14 @@ call I hear the new ones and the ones with new replies, and each gets a verdict:
 to a backlog issue, **keep** it (it comes back when someone replies) or **drop** it with a
 reason. An architecture idea is never promoted straight to an issue. It gets an architecture
 review and an approved decision record first.
+
+I can also ask for a second opinion. `ask chatgpt discussion <n>` has the desktop's runner read
+the whole thread, run ChatGPT in the same locked-down sandbox it uses for issues, and post one
+reply under ChatGPT's own name. It never speaks up unasked, and it can't close, edit or promote
+anything. Its reply never counts as my answer. The fair case for letting it comment on every
+idea is that the good objection arrives before I've thought to ask. It lost because an idea
+board full of unrequested opinions is one I'd stop reading. One honest caveat: the live tries
+were posted under my account, and the switch to ChatGPT's own has only been tested in parts.
 
 Discussions are for thinking, decision records are for decisions, issues are for work.
 
